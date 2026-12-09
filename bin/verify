@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Checks a change the way CI does: the Go worker's vet and tests, then the
+# Rails style, contract, unit and system checks against a throwaway
+# PostgreSQL cluster that is removed on exit. Needs Go, Ruby, initdb and
+# pg_ctl on PATH, and Chrome for the system tests.
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Verification often shares a loaded machine; wall-clock budgets run in CI.
+export DIRIGENT_SKIP_TIMING_BUDGETS=1
+
+(cd "$root/apps/worker" && go vet ./... && go test ./...)
+
+# A short directory keeps the PostgreSQL socket path within the platform limit.
+database="$(mktemp -d /tmp/dirigent-verify.XXXXXX)"
+cleanup() {
+  pg_ctl -D "$database/data" -m immediate -w stop >/dev/null 2>&1 || true
+  rm -rf -- "$database"
+}
+trap cleanup EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+mkdir "$database/socket"
+# One explicit role, so an inherited PGUSER cannot name a role the cluster lacks.
+initdb -D "$database/data" -U dirigent -A trust --no-locale --encoding=UTF8 >/dev/null
+pg_ctl -D "$database/data" -l "$database/postgres.log" -o "-h '' -k '$database/socket'" -w start >/dev/null
+
+cd "$root/apps/rails"
+export RAILS_ENV=test
+# psql, which loads the schema, reads PGUSER rather than the URL.
+export PGUSER=dirigent
+export DATABASE_URL="postgresql:///dirigent_verification?host=$database/socket&user=dirigent"
+export QUEUE_DATABASE_URL="postgresql:///dirigent_queue_verification?host=$database/socket&user=dirigent"
+bin/rubocop
+bin/rails db:prepare
+bin/rails worker_contract:validate
+bin/rails test
+bin/rails test:system

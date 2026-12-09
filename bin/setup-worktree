@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Prepares a fresh worktree of this repository: Go modules for the worker and
+# gems for the Rails app. Dirigent runs it once in each execution workspace.
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+(cd "$root/apps/worker" && go mod download)
+(cd "$root/apps/rails" && bundle install --quiet)

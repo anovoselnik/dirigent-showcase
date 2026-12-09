@@ -1,0 +1,26 @@
+#!/usr/bin/env ruby
+require "json"
+require "optparse"
+require "open3"
+require_relative "../lib/operations/go_cutover"
+
+options = {}
+OptionParser.new do |parser|
+  parser.banner = "Usage: bin/go-cutover --version vX.Y.Z [--output NEW_PATH]"
+  parser.on("--version VERSION") { |value| options[:version] = value }
+  parser.on("--output NEW_PATH") { |value| options[:output] = value }
+end.parse!
+abort "--version is required" unless options[:version]
+root = File.expand_path("../../..", __dir__)
+revision, status = Open3.capture2("git", "-C", root, "rev-parse", "HEAD")
+abort "Cannot identify the checkout revision" unless status.success?
+begin
+  report = Operations::GoCutover.evaluate(version: options[:version], root: root, revision: revision.strip)
+  json = JSON.pretty_generate(report) + "\n"
+  File.open(options[:output], File::WRONLY | File::CREAT | File::EXCL, 0600) { |file| file.write(json) } if options[:output]
+  puts json
+  exit(report["status"] == "blocked" ? 2 : 0)
+rescue SystemCallError
+  warn "Invalid output path; use a new private output file"
+  exit 1
+end

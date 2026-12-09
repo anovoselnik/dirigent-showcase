@@ -1,0 +1,33 @@
+<% content_for :title, "#{@project.name} — Dirigent" %>
+<%= turbo_stream_from @project, :operations, channel: ProjectStatusChannel, data: { project_id: @project.id } %>
+<main class="shell">
+  <header class="masthead"><div><p class="eyebrow">Project / <%= @project.repository_binding&.full_name %></p><h1><%= @project.name %></h1><p>Repository work, from observation to handoff.</p></div><nav aria-label="Project actions"><% if current_membership&.admin? %><%= link_to "Configure project", edit_project_path(@project), class: "button button--quiet" %><% end %><%= link_to "All projects", projects_path, class: "button button--quiet" %></nav></header>
+  <%= render "projects/tabs" %>
+  <%= turbo_frame_tag "project_configuration" %>
+  <% if project_tab?("overview") %>
+  <section aria-label="Project overview">
+    <p><%= Projects::DevelopmentStatus.call(@project) %></p>
+    <div class="metric-strip" aria-label="Task summary">
+      <% [["Active", :active, "text-cyan", "One task at a time"], ["Waiting", :waiting, "text-amber", "Checks, review or retry"], ["Needs attention", :attention, "text-red", "Your next decisions"], ["Ready for merge", :ready, "text-green", "Human merge decision"]].each do |label, key, tone, note| %>
+        <%= link_to "#tasks", class: "metric", data: { testid: "task-count-#{key}" } do %><span class="metric-label"><%= label %></span><strong class="<%= tone %>"><%= @task_counts.fetch(key) %></strong><span class="metric-note"><%= note %></span><% end %>
+      <% end %>
+    </div>
+    <div class="project-overview">
+      <div><%= render "projects/tasks" %><%= render "projects/diagnostics" %></div>
+      <aside><%= render "projects/repository" %><section class="panel panel--flush"><div class="panel-heading"><h2>Worker engines</h2><%= link_to "View all →", project_workers_path(@project) %></div><%= render "shared/worker_rows", workers: @worker_sessions.first(3) %></section></aside>
+    </div>
+  </section>
+  <% end %>
+  <% if project_tab?("monitoring") %>
+  <section aria-label="Repository monitoring"><%= render "projects/monitoring" %><%= render "projects/observation" %></section>
+  <% end %>
+  <% if project_tab?("notifications") %>
+  <section aria-label="Notifications"><%= render "projects/notifications" %></section>
+  <% end %>
+  <% if project_tab?("authority") %>
+  <section aria-label="PR authority"><%= render "projects/authority" %></section>
+  <% end %>
+  <% if project_tab?("dependencies") %>
+  <section aria-label="Dependencies"><%= render "projects/dependencies" %><% if @dependency_monitors.empty? %><div class="panel empty-state"><h2>No dependencies configured.</h2><p>Connect related issues and pull requests in project settings to control the order of work.</p><% if current_membership&.admin? %><%= link_to "Configure dependencies →", edit_project_path(@project) %><% end %></div><% end %></section>
+  <% end %>
+</main>

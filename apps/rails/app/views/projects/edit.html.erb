@@ -1,0 +1,133 @@
+<% content_for :title, "Configure #{@project.name} — Dirigent" %>
+
+<main class="shell">
+  <header class="masthead">
+    <div>
+      <p class="eyebrow">Project configuration</p>
+      <h1>Configure <%= @project.name %></h1>
+    </div>
+  </header>
+
+  <%= render "projects/tabs" %>
+  <%= turbo_frame_tag "project_configuration" do %>
+  <section class="panel settings-form">
+    <%= link_to "Cancel", project_path(@project), class: "button button--quiet", data: { turbo_frame: "_top" } %>
+    <% if flash[:notice] %><p role="status"><%= flash[:notice] %></p><% end %>
+    <% if @project.errors.any? %>
+      <div class="error-summary" role="alert" aria-labelledby="error-summary-title" tabindex="-1" autofocus>
+        <h2 id="error-summary-title">Configuration could not be saved</h2>
+        <ul>
+          <% @project.errors.full_messages.each do |message| %>
+            <li><%= message %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <%= form_with model: @project, class: "stack",
+      html: { aria: { describedby: (@project.errors.any? ? "error-summary-title" : nil) } } do |form| %>
+      <%= form.hidden_field :lock_version %>
+      <%= form.label :name, "Project name" %>
+      <%= form.text_field :name, required: true, aria: { invalid: @project.errors[:name].any? } %>
+
+      <fieldset>
+        <legend>Development behavior</legend>
+        <%= form.label :development_mode, "Development mode" %>
+        <%= form.select :development_mode, [["Automatic", "automatic"], ["Supervised", "supervised"], ["Observation only", "observation_only"]] %>
+        <p>Automatic picks open dirigent:ready issues after dependency checks and publishes verified PRs, one implementation at a time. Supervised requires an explicit issue command and publication confirmation. Observation only permits no external effects. Final merges remain human controlled.</p>
+        <%= form.label :publication_readiness, "New pull requests" %>
+        <%= form.select :publication_readiness, [["Review ready", "ready"], ["Draft", "draft"]], {}, aria: { describedby: "publication-readiness-help" } %>
+        <p id="publication-readiness-help">Review ready is the default. This controls the initial GitHub review state; final merge remains human controlled.</p>
+        <p>Restart workers after changing this setting. Provider settings remain local; the setup and verify commands live in the repository’s <code>.dirigent/config.toml</code>.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Pull request observation</legend>
+        <p>Observe every open pull request, including drafts and bots. Enter one exclusion per line.</p>
+        <div class="form-columns"><div class="field">
+        <%= form.label :excluded_authors_text, "Excluded authors" %>
+        <%= form.text_area :excluded_authors_text, rows: 3, aria: { invalid: @project.errors[:excluded_authors_text].any? } %>
+        </div><div class="field">
+        <%= form.label :excluded_labels_text, "Excluded labels" %>
+        <%= form.text_area :excluded_labels_text, rows: 3, aria: { invalid: @project.errors[:excluded_labels_text].any? } %>
+        </div></div>
+        <p>Observation does not grant permission to change a pull request. Forks remain observation-only.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Keep PR branches current</legend>
+        <p id="branch-update-help">Choose how to bring changes from each PR’s target branch into its branch. This is separate from the final merge method used to land a PR. Automatic development defaults to rebasing owned PRs with bounded AI conflict resolution. Manual and merge strategies remain available.</p>
+        <div class="form-columns">
+          <div class="field">
+            <%= form.label :branch_update_strategy, "Branch update strategy" %>
+            <%= form.select :branch_update_strategy, [["Manual updates", "manual"], ["Merge target branch", "merge"], ["Rebase onto target", "rebase"]], {}, aria: { describedby: "branch-update-help" } %>
+          </div>
+          <div class="field">
+            <%= form.label :branch_update_conflicts, "Conflict resolution" %>
+            <%= form.select :branch_update_conflicts, [["Manual", "manual"], ["AI agent", "agent"]] %>
+          </div>
+        </div>
+        <p>The AI agent uses the care provider and model configured in the local worker. Strategy and budgets come from these project settings; restart the worker after changes.</p>
+        <div class="form-columns">
+          <div class="field">
+            <%= form.label :branch_update_max_attempts, "Maximum conflict attempts" %>
+            <%= form.number_field :branch_update_max_attempts, min: 0, max: 10 %>
+          </div>
+          <div class="field">
+            <%= form.label :branch_update_timeout_seconds, "Conflict time limit per attempt (seconds)" %>
+            <%= form.number_field :branch_update_timeout_seconds, min: 0, max: 1800 %>
+          </div>
+        </div>
+        <p>AI resolution requires 1–10 attempts and 1–1800 seconds for each attempt. An attempt keeps its limit across restarts; dependency preparation does not count against it.</p>
+        <%= form.label :branch_update_owned_pull_requests_text, "PR branches owned by Dirigent" %>
+        <%= form.text_area :branch_update_owned_pull_requests_text, rows: 2, aria: { describedby: "branch-ownership-help" } %>
+        <p id="branch-ownership-help">Published PRs derive ownership automatically from successful publication. For explicit adoption only, attest ownership with exact PR numbers, one per line. Branch naming alone grants no rewrite permission. These PRs must also be allowed under the external effect policy, with reviewed preview evidence.</p>
+      </fieldset>
+
+      <details class="settings-section" <%= "open" if @project.errors.any? %>>
+        <summary>External effect policy</summary>
+        <fieldset>
+        <legend>Permissions</legend>
+        <%= form.check_box :effects_enabled, checked: @project.effect_policy["enabled"] %>
+        <%= form.label :effects_enabled, "Allow approved external effects" %>
+
+        <%= form.label :effect_pull_requests_text, "PR numbers allowed external effects" %>
+        <%= form.text_area :effect_pull_requests_text, rows: 3 %>
+        <p>List one PR number per line. Forks remain observation-only.</p>
+
+        <details>
+          <summary>Preview maintenance authority</summary>
+          <p>Record reviewed shadow evidence before enabling repair. Managed branches must still be explicitly listed above. Other branches also require a matching author, label, and branch below.</p>
+          <%= form.label :shadow_evidence_sha256, "Reviewed shadow evidence SHA256" %>
+          <%= form.text_field :shadow_evidence_sha256 %>
+          <% Effects::MaintenanceAuthority::LISTS.each do |field| %>
+            <%= form.label "#{field}_text", field.humanize %>
+            <%= form.text_area "#{field}_text", rows: 2 %>
+          <% end %>
+        </details>
+
+        <% Project::ALLOWED_EFFECT_KINDS.each do |kind| %>
+          <% input_id = "project_allowed_effect_kinds_#{kind}" %>
+          <%= form.check_box :allowed_effect_kinds,
+            { multiple: true, id: input_id, checked: @project.effect_policy.fetch("allowed_kinds", []).include?(kind) },
+            kind, nil %>
+          <%= form.label :allowed_effect_kinds, kind.humanize, value: kind, for: input_id %>
+        <% end %>
+      </fieldset>
+
+      </details>
+      <details class="settings-section" <%= "open" if @project.errors.any? %>>
+        <summary>Dependencies</summary>
+      <fieldset>
+        <legend>Resource ordering</legend>
+        <%= form.label :dependency_links_text, "Prerequisite → dependent" %>
+        <p>One link per line, such as <code>issue:12 -> pull_request:34 succeeded</code>. PR prerequisites default to <code>ready</code>; choose <code>merged</code> to wait for merge.</p>
+        <%= form.text_area :dependency_links_text, rows: 4 %>
+      </fieldset>
+
+      </details>
+      <%= form.submit "Save configuration", data: { turbo_submits_with: "Saving…" } %>
+    <% end %>
+  </section>
+  <% end %>
+</main>

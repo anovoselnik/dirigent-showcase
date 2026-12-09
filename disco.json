@@ -1,0 +1,43 @@
+{
+  "version": "1.0",
+  "services": {
+    "web": {
+      "image": "rails",
+      "command": "./bin/thrust ./bin/rails server",
+      "health": {
+        "command": "curl --fail --silent http://127.0.0.1/ready >/dev/null || exit 1"
+      },
+      "volumes": [
+        {
+          "name": "rails-storage",
+          "destinationPath": "/rails/storage"
+        }
+      ],
+      "port": 80
+    },
+    "rails-jobs": {
+      "image": "rails",
+      "command": "./bin/jobs",
+      "health": {
+        "command": "kill -0 1"
+      },
+      "volumes": [
+        {
+          "name": "rails-storage",
+          "destinationPath": "/rails/storage"
+        }
+      ]
+    },
+    "hook:deploy:start:before": {
+      "type": "command",
+      "image": "rails",
+      "command": "./bin/release"
+    }
+  },
+  "images": {
+    "rails": {
+      "dockerfile": "apps/rails/Dockerfile",
+      "context": "."
+    }
+  }
+}

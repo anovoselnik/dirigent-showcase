@@ -1,0 +1,25 @@
+artifacts/
+*.log
+.DS_Store
+.env
+.env.local
+.env.*.local
+
+# Rails local/runtime state
+apps/rails/config/master.key
+apps/rails/log/*
+apps/rails/storage/*
+apps/rails/tmp/*
+apps/rails/public/assets/*
+!apps/rails/log/.keep
+!apps/rails/tmp/.keep
+!apps/rails/tmp/pids/.keep
+
+# Waitlist exports and database backups contain personal data
+*.csv
+*.dump
+*.dump.enc
+backups/
+
+# Locally built worker binary
+/apps/worker/cmd/dirigent/dirigent

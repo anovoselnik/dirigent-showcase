@@ -1,0 +1,38 @@
+<main class="shell">
+  <header class="masthead">
+    <div>
+      <p class="eyebrow">GitHub</p>
+      <h1>Choose a repository</h1>
+    </div>
+    <%= link_to "Integration settings", github_connection_path, class: "button button--quiet" %>
+  </header>
+
+  <section class="panel stack">
+    <% if @repository_page.repositories.empty? %>
+      <p>No accessible repositories were found.</p>
+    <% end %>
+
+    <% @repository_page.repositories.each do |repository| %>
+      <article data-testid="repository" class="status-card">
+        <h2><%= repository.full_name %></h2>
+        <p>
+          <%= repository.private ? "Private" : "Public" %>
+          <% if repository.archived %>· Archived<% end %>
+          <% if repository.disabled %>· Disabled<% end %>
+          · default branch <%= repository.default_branch %>
+        </p>
+        <%= form_with url: projects_path do |form| %>
+          <%= form.hidden_field "project[repository_id]", value: repository.id %>
+          <%= form.label "project[development_mode]", "Development mode", for: "development-mode-#{repository.id}" %>
+          <%= form.select "project[development_mode]", [["Automatic", "automatic"], ["Supervised", "supervised"], ["Observation only", "observation_only"]], {}, id: "development-mode-#{repository.id}" %>
+          <%= form.submit "Create project" %>
+        <% end %>
+      </article>
+    <% end %>
+
+    <nav aria-label="Repository pages">
+      <%= link_to "Previous", github_repositories_path(page: @repository_page.previous_page) if @repository_page.previous_page %>
+      <%= link_to "Next", github_repositories_path(page: @repository_page.next_page) if @repository_page.next_page %>
+    </nav>
+  </section>
+</main>

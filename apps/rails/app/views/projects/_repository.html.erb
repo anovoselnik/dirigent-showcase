@@ -1,0 +1,9 @@
+<section class="panel" data-testid="repository-binding">
+    <h2>Repository</h2>
+    <p><%= @project.repository_binding.full_name %></p>
+    <p>Default branch: <%= @project.repository_binding.default_branch %></p>
+    <% if @project.repository_binding.archived %><p>Archived on GitHub</p><% end %>
+    <% if @project.repository_binding.disabled %><p>Disabled on GitHub</p><% end %>
+    <%= link_to "Open on GitHub", @project.repository_binding.html_url,
+      rel: "noopener noreferrer", target: "_blank" %>
+  </section>

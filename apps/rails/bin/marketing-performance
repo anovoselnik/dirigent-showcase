@@ -1,0 +1,270 @@
+#!/usr/bin/env ruby
+# Mobile performance baseline for the landing page. Fetches / like a phone
+# browser with an empty cache, then every same-origin resource the page makes a
+# browser load: stylesheets and their url() references, module preloads, the
+# import-map modules its entry point imports, icons and images. Prints the
+# transfer size, request count, largest asset and render-blocking resources, and
+# exits non-zero when a budget in docs/marketing.md is exceeded.
+#
+# Without PERFORMANCE_URL it boots the image's server command (Thruster in front
+# of Rails) in the test environment, where Propshaft serves assets without
+# precompiling, against disposable PostgreSQL databases. Sizes include
+# Thruster's compression. Set PERFORMANCE_DATABASE_URL_PREFIX (for example
+# postgresql://user@host:5432) to reach a non-default server. With
+# PERFORMANCE_URL=http://localhost:3000 it measures an already running server.
+require_relative "../config/boot"
+require "json"
+require "net/http"
+require "nokogiri"
+require "securerandom"
+require "socket"
+require "tmpdir"
+require "uri"
+require "zlib"
+
+BUDGETS = {
+  transfer_bytes: 300 * 1024,
+  requests: 10,
+  largest_asset_bytes: 100 * 1024,
+  render_blocking: 1
+}.freeze
+
+USER_AGENT = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) " \
+  "Chrome/129.0 Mobile Safari/537.36"
+ASSET_LINK_RELS = %w[stylesheet icon apple-touch-icon modulepreload preload].freeze
+
+Response = Struct.new(:url, :status, :bytes, :content_type, :encoding, :body)
+
+def fetch(url)
+  uri = URI(url)
+  Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 5, read_timeout: 20) do |http|
+    request = Net::HTTP::Get.new(uri)
+    request["User-Agent"] = USER_AGENT
+    # Setting Accept-Encoding keeps Net::HTTP from decoding, so the body size is
+    # the number of bytes sent over the wire.
+    request["Accept-Encoding"] = "gzip, deflate, br"
+    response = http.request(request)
+    body = response.body.to_s
+    Response.new(url, response.code.to_i, body.bytesize, response["Content-Type"].to_s,
+      response["Content-Encoding"], decode(body, response["Content-Encoding"]))
+  end
+end
+
+def decode(body, encoding)
+  case encoding
+  when "gzip" then Zlib.gunzip(body)
+  when "deflate" then Zlib::Inflate.inflate(body)
+  when nil, "", "identity" then body
+  end
+end
+
+def resolve(base, reference)
+  reference = reference.to_s.strip
+  return if reference.empty? || reference.start_with?("data:", "#")
+
+  URI.join(base, reference).tap { |uri| uri.fragment = nil }.to_s
+rescue URI::Error
+  nil
+end
+
+def page_references(html, base)
+  references = []
+  html.css("link[href]").each do |link|
+    rels = link["rel"].to_s.downcase.split
+    references << link["href"] if rels.intersect?(ASSET_LINK_RELS)
+  end
+  html.css("script[src], img[src]").each { |element| references << element["src"] }
+  html.css("img[srcset], source[srcset]").each do |element|
+    references.concat(element["srcset"].split(",").map { |candidate| candidate.strip.split.first })
+  end
+  html.css("style").each { |style| references.concat(css_references(style.text)) }
+  inline_modules = html.css('script[type="module"]:not([src])').map(&:text)
+  references.filter_map { |reference| resolve(base, reference) } +
+    inline_modules.flat_map { |source| module_references(source, base, import_map(html, base)) }
+end
+
+def import_map(html, base)
+  html.css('script[type="importmap"]').each_with_object({}) do |script, imports|
+    JSON.parse(script.text).fetch("imports", {}).each { |name, path| imports[name] = resolve(base, path) }
+  end
+end
+
+# Modules the browser imports from a script: static and literal dynamic imports,
+# plus the controllers stimulus-loading imports for eagerLoadControllersFrom.
+def module_references(source, base, imports)
+  specifiers = source.scan(/(?:\bimport|\bexport\b[^;"'()]*?\bfrom)\s*\(?\s*["']([^"']+)["']/).flatten
+  source.scan(/eagerLoadControllersFrom\(\s*["']([^"']+)["']/).flatten.each do |under|
+    specifiers.concat(imports.keys.select { |name| name.match?(%r{\A#{Regexp.escape(under)}/.+_controller\z}) })
+  end
+  specifiers.filter_map do |specifier|
+    imports.fetch(specifier) { resolve(base, specifier) if specifier.start_with?("/", "./", "../") }
+  end
+end
+
+def css_references(css)
+  css.scan(/url\(\s*['"]?([^'")]+)['"]?\s*\)|@import\s+['"]([^'"]+)['"]/).flatten.compact
+end
+
+# Stylesheets block rendering unless their media cannot match; classic scripts
+# without async or defer block parsing. Modules, import maps and inline JSON do not.
+def render_blocking(html, base)
+  stylesheets = html.css("link[href]").select do |link|
+    link["rel"].to_s.downcase.split.include?("stylesheet") && !link.key?("disabled") &&
+      !%w[print not\ all].include?(link["media"].to_s.strip.downcase)
+  end
+  scripts = html.css("script[src]").select do |script|
+    type = script["type"].to_s.strip.downcase
+    (type.empty? || type.include?("javascript")) && !script.key?("async") && !script.key?("defer")
+  end
+  (stylesheets.map { |link| [ "stylesheet", resolve(base, link["href"]) ] } +
+    scripts.map { |script| [ "script", resolve(base, script["src"]) ] })
+end
+
+def same_origin?(url, origin)
+  uri = URI(url)
+  [ uri.scheme, uri.host, uri.port ] == [ origin.scheme, origin.host, origin.port ]
+end
+
+def kilobytes(bytes)
+  format("%.1f KB", bytes / 1024.0)
+end
+
+def path_of(url)
+  URI(url).request_uri
+end
+
+def measure(base_url)
+  page_url = resolve(base_url, "/")
+  origin = URI(page_url)
+  document = fetch(page_url)
+  abort "FAIL / returned #{document.status}" unless document.status == 200
+
+  html = Nokogiri::HTML5(document.body)
+  imports = import_map(html, page_url)
+  queue = page_references(html, page_url)
+  responses = [ document ]
+  seen = { page_url => true }
+  third_party = []
+  failures = []
+
+  until queue.empty?
+    url = queue.shift
+    next if seen[url]
+
+    seen[url] = true
+    unless same_origin?(url, origin)
+      third_party << url
+      next
+    end
+    response = fetch(url)
+    responses << response
+    failures << "#{path_of(url)} returned #{response.status}" unless response.status == 200
+    if response.content_type.include?("text/css") && response.body
+      queue.concat(css_references(response.body).filter_map { |reference| resolve(url, reference) })
+    elsif response.content_type.include?("javascript") && response.body
+      queue.concat(module_references(response.body, url, imports))
+    end
+  end
+
+  assets = responses.drop(1)
+  largest = assets.max_by(&:bytes)
+  blocking = render_blocking(html, page_url)
+  transfer = responses.sum(&:bytes)
+
+  puts "Mobile performance baseline for #{page_url}"
+  puts
+  responses.sort_by { |response| -response.bytes }.each do |response|
+    puts format("  %10s  %-8s  %s", kilobytes(response.bytes), response.encoding || "identity", path_of(response.url))
+  end
+  puts
+  puts "Transfer size:   #{kilobytes(transfer)} (#{transfer} bytes; budget #{kilobytes(BUDGETS[:transfer_bytes])})"
+  puts "Requests:        #{responses.size} (budget #{BUDGETS[:requests]})"
+  puts "Largest asset:   #{largest ? "#{path_of(largest.url)} #{kilobytes(largest.bytes)}" : "none"} " \
+    "(budget #{kilobytes(BUDGETS[:largest_asset_bytes])})"
+  puts "Render-blocking: #{blocking.size} (budget #{BUDGETS[:render_blocking]})"
+  blocking.each { |kind, url| puts "  #{kind} #{path_of(url)}" }
+  puts "Third-party:     #{third_party.size}"
+  third_party.each { |url| puts "  #{url}" }
+  puts
+
+  failures << "transfer size #{kilobytes(transfer)} exceeds #{kilobytes(BUDGETS[:transfer_bytes])}" if transfer > BUDGETS[:transfer_bytes]
+  failures << "#{responses.size} requests exceed #{BUDGETS[:requests]}" if responses.size > BUDGETS[:requests]
+  if largest && largest.bytes > BUDGETS[:largest_asset_bytes]
+    failures << "#{path_of(largest.url)} (#{kilobytes(largest.bytes)}) exceeds #{kilobytes(BUDGETS[:largest_asset_bytes])}"
+  end
+  failures << "#{blocking.size} render-blocking resources exceed #{BUDGETS[:render_blocking]}" if blocking.size > BUDGETS[:render_blocking]
+  failures << "#{third_party.size} third-party resources; the page must load only same-origin assets" if third_party.any?
+
+  if failures.empty?
+    puts "Within budget"
+    true
+  else
+    failures.each { |failure| puts "FAIL #{failure}" }
+    false
+  end
+end
+
+def free_port
+  server = TCPServer.new("127.0.0.1", 0)
+  server.addr[1]
+ensure
+  server&.close
+end
+
+def wait_for(url, pid)
+  120.times do
+    return true if Process.waitpid(pid, Process::WNOHANG).nil? && (fetch(url).status == 200 rescue false)
+
+    sleep 0.25
+  end
+  false
+end
+
+# Boots the server on disposable databases, measures, and cleans up.
+def measure_local
+  suffix = "#{Process.pid}_#{SecureRandom.hex(3)}"
+  databases = [ "dirigent_performance_test_#{suffix}", "dirigent_performance_queue_test_#{suffix}" ]
+  prefix = ENV["PERFORMANCE_DATABASE_URL_PREFIX"].to_s.delete_suffix("/")
+  database_url = ->(name) { prefix.empty? ? "postgresql:///#{name}" : "#{prefix}/#{name}" }
+  http_port = free_port
+  target_port = free_port
+  env = {
+    "RAILS_ENV" => "test",
+    "DATABASE_URL" => database_url.(databases[0]),
+    "QUEUE_DATABASE_URL" => database_url.(databases[1]),
+    "HTTP_PORT" => http_port.to_s,
+    "TARGET_PORT" => target_port.to_s
+  }
+  rails_root = File.expand_path("..", __dir__)
+  log_path = File.join(Dir.tmpdir, "marketing-performance-#{suffix}.log")
+  server = nil
+
+  Dir.chdir(rails_root) do
+    unless system(env, "bin/release", out: log_path, err: log_path)
+      warn File.read(log_path)
+      abort "FAIL bin/release could not prepare the disposable databases"
+    end
+    server = Process.spawn(env, "bin/thrust", "bin/rails", "server", out: [ log_path, "a" ], err: [ log_path, "a" ],
+      pgroup: true)
+    base_url = "http://localhost:#{http_port}"
+    unless wait_for("#{base_url}/up", server)
+      warn File.read(log_path)
+      abort "FAIL server did not respond on /up"
+    end
+    measure(base_url)
+  end
+ensure
+  if server
+    Process.kill("TERM", -server) rescue nil
+    Process.wait(server) rescue nil
+  end
+  if databases
+    databases.each do |name|
+      system("dropdb", "--if-exists", "--maintenance-db=#{database_url.("postgres")}", name, err: File::NULL)
+    end
+  end
+  File.delete(log_path) if log_path && File.exist?(log_path)
+end
+
+passed = ENV["PERFORMANCE_URL"].to_s.empty? ? measure_local : measure(ENV["PERFORMANCE_URL"])
+exit(passed ? 0 : 1)

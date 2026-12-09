@@ -1,0 +1,94 @@
+/* Public Night Shift identity. Only the marketing layout loads this sheet. */
+@font-face { font-family: "Commit Mono"; src: url("/fonts/CommitMono.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+.marketing { --marketing-ink: #0c1019; --marketing-panel: #121925; --marketing-rule: #2c394b; --marketing-text: #e0eaf2; --marketing-muted: #a0afc0; --marketing-cyan: #8cd8ed; --marketing-mint: #8df0b0; --marketing-mint-hover: #b6f7cc; --marketing-error: #ff9a9e; --marketing-warning: #e7c486; color-scheme: dark; margin: 0; background: var(--marketing-ink); color: var(--marketing-text); font: 15px/1.65 "Commit Mono", "DejaVu Sans Mono", monospace; }
+.marketing * { box-sizing: border-box; }
+.marketing [hidden] { display: none !important; }
+.marketing a { color: var(--marketing-cyan); text-underline-offset: 5px; }
+.marketing a:hover { color: var(--marketing-mint); }
+.marketing :focus-visible { outline: 2px solid var(--marketing-mint); outline-offset: 5px; }
+.marketing p { margin: 0 0 20px; }
+.marketing h1, .marketing h2, .marketing h3 { line-height: 1.2; text-wrap: balance; }
+.marketing h1 { font-size: clamp(30px, 4.3vw, 58px); letter-spacing: -.055em; margin: 18px 0 24px; }
+.marketing h2 { font-size: clamp(23px, 2.6vw, 34px); letter-spacing: -.04em; margin: 0 0 22px; }
+.marketing h3 { font-size: 18px; margin: 16px 0; }
+.marketing-header, .marketing-footer, .marketing-hero, .marketing-care, .marketing-section, .marketing-closing, .marketing-privacy { max-width: 1280px; margin: auto; padding-left: 40px; padding-right: 40px; }
+.marketing-header { min-height: 100px; display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+.marketing-header .marketing-brand { color: var(--marketing-text); font-size: 23px; font-weight: 650; text-decoration: none; display: flex; align-items: center; gap: 10px; letter-spacing: -.04em; }
+.marketing-brand > span:first-child { color: var(--marketing-mint); }
+.marketing-cursor { width: 8px; height: 20px; background: var(--marketing-mint); }
+.marketing-skip { position: fixed; top: -100px; left: 20px; padding: 12px; background: var(--marketing-panel); z-index: 10; }
+.marketing-skip:focus { top: 12px; }
+.marketing-hero { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); gap: 64px; align-items: center; padding-top: 72px; padding-bottom: 88px; }
+.marketing-eyebrow { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--marketing-mint); }
+.marketing-lead { max-width: 57ch; color: var(--marketing-muted); }
+.marketing-signup { border: 1px solid var(--marketing-rule); border-top: 3px solid var(--marketing-mint); background: var(--marketing-panel); padding: 30px; }
+.marketing-signup h2 { font-size: 25px; }
+.marketing-signup label { display: block; margin-bottom: 8px; }
+.marketing-signup input, .marketing-signup button { width: 100%; min-height: 48px; border-radius: 0; font: inherit; padding: 12px; }
+.marketing-signup input { background: var(--marketing-ink); border: 1px solid var(--marketing-muted); color: var(--marketing-text); margin-bottom: 16px; }
+.marketing-signup button { background: var(--marketing-mint); border: 1px solid var(--marketing-mint); color: var(--marketing-ink); font-weight: 650; cursor: pointer; }
+.marketing-signup button:hover { background: var(--marketing-mint-hover); }
+.marketing-signup button:disabled { cursor: wait; opacity: .7; }
+.marketing-signup .marketing-note { color: var(--marketing-muted); font-size: 12px; margin: 16px 0 0; }
+.marketing-signup [role="alert"] { color: var(--marketing-error); margin-top: 16px; }
+.marketing-signup [role="status"] { color: var(--marketing-mint); margin-top: 16px; }
+.marketing-trap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.marketing-care { padding-top: 48px; padding-bottom: 64px; border-top: 1px solid var(--marketing-rule); }
+.marketing-header nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 24px; }
+.marketing-header nav a { padding-block: 8px; }
+.marketing-example-note { max-width: 70ch; color: var(--marketing-muted); }
+.marketing-example-issue { border-left: 3px solid var(--marketing-mint); background: var(--marketing-panel); padding: 24px; margin-top: 32px; }
+.marketing-example-issue h3 { margin-top: 8px; }
+.marketing-example-issue p { margin-bottom: 0; }
+.marketing-workflow { padding: 0; margin: 24px 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.marketing-workflow > li { min-width: 0; border: 1px solid var(--marketing-rule); padding: 24px; background: var(--marketing-panel); overflow-wrap: anywhere; }
+.marketing-workflow > li > p:not(.marketing-eyebrow) { color: var(--marketing-muted); font-size: 14px; }
+.marketing-workflow > li > :last-child { margin-bottom: 0; }
+.marketing-workflow .marketing-workflow-feedback { border-top: 3px solid var(--marketing-cyan); }
+.marketing-workflow blockquote { margin: 0 0 20px; padding-left: 16px; border-left: 2px solid var(--marketing-cyan); }
+.marketing-workflow .marketing-workflow-evidence { border-top: 1px solid var(--marketing-rule); padding-top: 16px; }
+.marketing-readiness { padding-left: 20px; margin: 0 0 20px; font-size: 14px; }
+.marketing-readiness li { margin-bottom: 12px; }
+.marketing-readiness li::marker { color: var(--marketing-mint); }
+.marketing-workflow-handoff { max-width: 75ch; }
+.marketing-workflow-handoff > a { display: inline-block; padding-block: 12px; }
+.marketing-section { padding-top: 48px; padding-bottom: 64px; border-top: 1px solid var(--marketing-rule); }
+.marketing code { color: var(--marketing-mint); font: inherit; overflow-wrap: anywhere; }
+.marketing-section-lead { max-width: 70ch; color: var(--marketing-muted); }
+.marketing-cards { padding: 0; margin: 24px 0 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.marketing-cards > li { min-width: 0; border: 1px solid var(--marketing-rule); border-top: 3px solid var(--marketing-mint); padding: 24px; background: var(--marketing-panel); }
+.marketing-cards > li > p:not(.marketing-eyebrow) { color: var(--marketing-muted); font-size: 14px; margin-bottom: 0; }
+.marketing-integrations { margin: 24px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.marketing-integrations > div { min-width: 0; border-left: 3px solid var(--marketing-cyan); background: var(--marketing-panel); padding: 24px; }
+.marketing-integrations dt { font-weight: 650; margin-bottom: 12px; }
+.marketing-integrations dd { margin: 0; color: var(--marketing-muted); font-size: 14px; }
+.marketing-faq { max-width: 80ch; }
+.marketing-faq > section { border-top: 1px solid var(--marketing-rule); padding-top: 4px; }
+.marketing-faq p { color: var(--marketing-muted); font-size: 14px; }
+.marketing-closing { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); gap: 64px; align-items: center; padding-top: 64px; padding-bottom: 88px; border-top: 1px solid var(--marketing-rule); }
+.marketing #how-it-works, .marketing #waitlist, .marketing #benefits, .marketing #integrations, .marketing #faq, .marketing #closing-waitlist { scroll-margin-top: 24px; }
+.marketing-privacy { padding-top: 48px; padding-bottom: 64px; }
+.marketing-privacy > * { max-width: 75ch; }
+.marketing-privacy section { margin-top: 40px; }
+.marketing-privacy ul { padding-left: 20px; }
+.marketing-privacy li { margin-bottom: 12px; }
+.marketing-privacy li::marker { color: var(--marketing-mint); }
+.marketing-privacy [role="alert"] { border-left: 3px solid var(--marketing-warning); padding-left: 16px; color: var(--marketing-warning); }
+.marketing-footer { border-top: 1px solid var(--marketing-rule); padding-top: 24px; padding-bottom: 24px; display: flex; justify-content: space-between; gap: 24px; font-size: 11px; color: var(--marketing-muted); }
+.marketing-footer nav { display: flex; gap: 24px; flex-shrink: 0; }
+@media (max-width: 760px) {
+  .marketing-header, .marketing-footer, .marketing-hero, .marketing-care, .marketing-section, .marketing-closing, .marketing-privacy { padding-left: 20px; padding-right: 20px; }
+  .marketing-header { min-height: 76px; }
+  .marketing-header .marketing-brand { font-size: 20px; }
+  .marketing-hero { grid-template-columns: minmax(0, 1fr); padding-top: 24px; padding-bottom: 40px; gap: 12px; }
+  .marketing h1 { margin-top: 12px; margin-bottom: 16px; }
+  .marketing-intro .marketing-eyebrow { font-size: 10px; margin-bottom: 12px; }
+  .marketing-lead { font-size: 14px; }
+  .marketing-signup { padding: 22px; }
+  .marketing-signup .marketing-eyebrow { display: none; }
+  .marketing-signup h2 { margin-bottom: 16px; }
+  .marketing-workflow, .marketing-cards, .marketing-integrations { grid-template-columns: minmax(0, 1fr); }
+  .marketing-closing { grid-template-columns: minmax(0, 1fr); padding-top: 48px; padding-bottom: 48px; gap: 12px; }
+  .marketing-header nav { font-size: 12px; column-gap: 16px; }
+  .marketing-footer { flex-direction: column; gap: 12px; }
+}

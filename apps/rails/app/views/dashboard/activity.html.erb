@@ -1,0 +1,9 @@
+<% content_for :title, "Activity — Dirigent" %>
+<main class="shell">
+  <header class="masthead"><div><p class="eyebrow">Across your workspace</p><h1>Activity</h1><p>Follow each task from first attempt to handoff.</p></div><%= link_to "Browse projects →", projects_path, class: "button button--quiet" %></header>
+  <section class="panel panel--flush">
+    <%= form_with url: activity_path, method: :get, class: "filters" do |form| %><div class="field"><%= form.label :state, "Task state" %><%= form.select :state, options_for_select([["All states", ""], ["Active", "active"], ["Waiting", "waiting"], ["Needs attention", "attention"], ["Ready for merge", "ready"], ["Completed", "completed"]], @state) %></div><%= form.submit "Apply filter" %><% end %>
+    <%= render "shared/activity_table", activity: @activity %>
+    <nav class="pagination" aria-label="Activity pages"><% if @page > 1 %><%= link_to "← Previous", activity_path(state: @state, page: @page - 1) %><% end %><span>Page <%= @page %></span><% if @has_next_page %><%= link_to "Next →", activity_path(state: @state, page: @page + 1) %><% end %></nav>
+  </section>
+</main>

@@ -1,0 +1,287 @@
+version: 1
+approved_at: "2026-09-03"
+approved_by: "Issue #54 owner decisions, applied by issue #71"
+tables:
+  Organization:
+    disposition: import
+    owner: migration-owner
+    status: approved
+    columns:
+      id: { disposition: import, target: legacy_id_mappings.legacy_id }
+      slug: { disposition: import, target: organizations.slug }
+      name: { disposition: import, target: organizations.name }
+      createdAt: { disposition: import, target: organizations.created_at }
+      updatedAt: { disposition: import, target: organizations.updated_at }
+  User:
+    disposition: import
+    owner: migration-owner
+    status: approved
+    columns:
+      id: { disposition: import, target: legacy_id_mappings.legacy_id }
+      email: { disposition: import, target: users.email_address }
+      passwordHash: { disposition: import, target: users.password_digest }
+      displayName: { disposition: discard, reason: no Rails identity outcome retains display names }
+      createdAt: { disposition: import, target: users.created_at }
+      updatedAt: { disposition: import, target: users.updated_at }
+      lastLoginAt: { disposition: archive-only, target: legacy_id_mappings.metadata }
+      disabledAt: { disposition: import, target: users.disabled_at }
+  IntegrationConnection:
+    disposition: import
+    owner: security-owner
+    status: approved
+    columns:
+      id: { disposition: import, target: legacy_id_mappings.legacy_id }
+      organizationId: { disposition: import, target: github_connections.organization_id|discord_connections.organization_id }
+      provider: { disposition: import, target: target model selection }
+      connectedByUserId: { disposition: import, target: connected_by_id }
+      externalAccountId: { disposition: import, target: account_id }
+      externalAccountName: { disposition: import, target: account_login|account_username }
+      accessToken: { disposition: import, target: encrypted access_token }
+      refreshToken: { disposition: import, target: encrypted refresh_token }
+      accessTokenExpiresAt: { disposition: import, target: access_token_expires_at }
+      refreshTokenExpiresAt: { disposition: import, target: refresh_token_expires_at }
+      scopes: { disposition: import, target: scopes }
+      metadata: { disposition: discard, reason: unbounded provider metadata is outside the Rails boundary }
+      createdAt: { disposition: import, target: created_at }
+      updatedAt: { disposition: import, target: updated_at }
+  OrganizationMembership:
+    disposition: import
+    owner: migration-owner
+    status: approved
+    columns:
+      id: { disposition: import, target: legacy_id_mappings.legacy_id }
+      organizationId: { disposition: import, target: memberships.organization_id }
+      userId: { disposition: import, target: memberships.user_id }
+      role: { disposition: import, target: memberships.role }
+      createdAt: { disposition: import, target: memberships.created_at }
+      updatedAt: { disposition: import, target: memberships.updated_at }
+  RefreshToken:
+    disposition: discard
+    owner: security-owner
+    status: approved
+    columns:
+      id: { disposition: discard, reason: browser sessions must be reauthenticated }
+      tokenHash: { disposition: discard, reason: browser sessions must be reauthenticated }
+      userId: { disposition: discard, reason: browser sessions must be reauthenticated }
+      organizationId: { disposition: discard, reason: browser sessions must be reauthenticated }
+      expiresAt: { disposition: discard, reason: browser sessions must be reauthenticated }
+      revokedAt: { disposition: discard, reason: browser sessions must be reauthenticated }
+      rotatedFromId: { disposition: discard, reason: browser sessions must be reauthenticated }
+      createdAt: { disposition: discard, reason: browser sessions must be reauthenticated }
+      lastUsedAt: { disposition: discard, reason: browser sessions must be reauthenticated }
+  ApiKey:
+    disposition: discard
+    owner: security-owner
+    status: approved
+    columns:
+      id: { disposition: discard, reason: project credentials are replaced by machine logins; run dirigent login }
+      organizationId: { disposition: discard, reason: project credentials are replaced by machine logins; run dirigent login }
+      projectId: { disposition: discard, reason: project credentials are replaced by machine logins; run dirigent login }
+      name: { disposition: discard, reason: project credentials are replaced by machine logins; run dirigent login }
+      keyPrefix: { disposition: discard, reason: project credentials are replaced by machine logins; run dirigent login }
+      keyHash: { disposition: discard, reason: project credentials are replaced by machine logins; run dirigent login }
+      kind: { disposition: discard, reason: project credentials are replaced by machine logins; run dirigent login }
+      scopes: { disposition: discard, reason: project credentials are replaced by machine logins; run dirigent login }
+      createdByUserId: { disposition: discard, reason: project credentials are replaced by machine logins; run dirigent login }
+      expiresAt: { disposition: discard, reason: project credentials are replaced by machine logins; run dirigent login }
+      createdAt: { disposition: discard, reason: project credentials are replaced by machine logins; run dirigent login }
+      updatedAt: { disposition: discard, reason: project credentials are replaced by machine logins; run dirigent login }
+      lastUsedAt: { disposition: discard, reason: project credentials are replaced by machine logins; run dirigent login }
+      lastUsedIp: { disposition: discard, reason: project credentials are replaced by machine logins; run dirigent login }
+      usageCount: { disposition: discard, reason: project credentials are replaced by machine logins; run dirigent login }
+      revokedAt: { disposition: discard, reason: project credentials are replaced by machine logins; run dirigent login }
+      revokedByUserId: { disposition: discard, reason: project credentials are replaced by machine logins; run dirigent login }
+      revokeReason: { disposition: discard, reason: project credentials are replaced by machine logins; run dirigent login }
+  Project:
+    disposition: import
+    owner: migration-owner
+    status: approved
+    columns:
+      id: { disposition: import, target: legacy_id_mappings.legacy_id }
+      organizationId: { disposition: import, target: projects.organization_id }
+      repoOwner: { disposition: import, target: repository_bindings.owner }
+      repoName: { disposition: import, target: projects.name|repository_bindings.name }
+      repoFullName: { disposition: import, target: repository_bindings.full_name }
+      defaultBranch: { disposition: import, target: repository_bindings.default_branch }
+      projectNumber: { disposition: discard, reason: retired legacy GitHub Projects configuration }
+      projectColumnName: { disposition: discard, reason: retired legacy GitHub Projects configuration }
+      createdAt: { disposition: import, target: projects.created_at|repository_bindings.created_at }
+      updatedAt: { disposition: import, target: projects.updated_at|repository_bindings.updated_at }
+  Worker:
+    disposition: derive
+    owner: operations-owner
+    status: approved
+    columns:
+      id: { disposition: derive, target: legacy_id_mappings.legacy_id }
+      organizationId: { disposition: derive, target: legacy_history_entries.organization_id }
+      workerExternalId: { disposition: derive, target: legacy_history_entries.summary }
+      name: { disposition: derive, target: legacy_history_entries.summary }
+      hostname: { disposition: derive, target: legacy_history_entries.summary }
+      platform: { disposition: derive, target: legacy_history_entries.summary }
+      version: { disposition: derive, target: legacy_history_entries.summary }
+      isOnline: { disposition: discard, reason: current health is renegotiated by Go workers }
+      lastSeenAt: { disposition: derive, target: legacy_history_entries.occurred_at }
+      createdAt: { disposition: derive, target: legacy_history_entries.created_at }
+      updatedAt: { disposition: derive, target: legacy_history_entries.updated_at }
+  WorkerSession:
+    disposition: archive-only
+    owner: operations-owner
+    status: approved
+    columns:
+      id: { disposition: archive-only, target: legacy_id_mappings.legacy_id }
+      organizationId: { disposition: archive-only, target: legacy_history_entries.organization_id }
+      workerId: { disposition: archive-only, target: legacy_history_entries.summary }
+      sessionExternalId: { disposition: archive-only, target: legacy_history_entries.summary }
+      startedAt: { disposition: archive-only, target: legacy_history_entries.summary }
+      endedAt: { disposition: archive-only, target: legacy_history_entries.summary }
+      lastHeartbeatAt: { disposition: archive-only, target: legacy_history_entries.occurred_at }
+      metadata: { disposition: discard, reason: unbounded raw worker metadata remains in the legacy archive }
+      createdAt: { disposition: archive-only, target: legacy_history_entries.created_at }
+      updatedAt: { disposition: archive-only, target: legacy_history_entries.updated_at }
+  Run:
+    disposition: archive-only
+    owner: product-owner
+    status: approved
+    columns:
+      id: { disposition: archive-only, target: legacy_id_mappings.legacy_id }
+      organizationId: { disposition: archive-only, target: legacy_history_entries.organization_id }
+      projectId: { disposition: archive-only, target: legacy_history_entries.project_id }
+      workerId: { disposition: archive-only, target: legacy_history_entries.summary }
+      sessionId: { disposition: archive-only, target: legacy_history_entries.summary }
+      runExternalId: { disposition: archive-only, target: legacy_history_entries.summary }
+      kind: { disposition: archive-only, target: legacy_history_entries.summary }
+      status: { disposition: archive-only, target: legacy_history_entries.outcome }
+      issueNumber: { disposition: archive-only, target: legacy_history_entries.summary }
+      issueTitle: { disposition: archive-only, target: legacy_history_entries.summary }
+      branchName: { disposition: archive-only, target: legacy_history_entries.summary }
+      pullRequestNumber: { disposition: archive-only, target: legacy_history_entries.summary }
+      pullRequestUrl: { disposition: archive-only, target: legacy_history_entries.summary }
+      startedAt: { disposition: archive-only, target: legacy_history_entries.summary }
+      completedAt: { disposition: archive-only, target: legacy_history_entries.occurred_at }
+      metadata: { disposition: discard, reason: unbounded run metadata remains in the legacy archive }
+      createdAt: { disposition: archive-only, target: legacy_history_entries.created_at }
+      updatedAt: { disposition: archive-only, target: legacy_history_entries.updated_at }
+  Event:
+    disposition: archive-only
+    owner: product-owner
+    status: approved
+    columns:
+      id: { disposition: archive-only, target: legacy_id_mappings.legacy_id }
+      organizationId: { disposition: archive-only, target: legacy_history_entries.organization_id }
+      projectId: { disposition: archive-only, target: legacy_history_entries.project_id }
+      workerId: { disposition: archive-only, target: legacy_history_entries.summary }
+      sessionId: { disposition: archive-only, target: legacy_history_entries.summary }
+      runId: { disposition: archive-only, target: legacy_history_entries.summary }
+      eventExternalId: { disposition: archive-only, target: legacy_history_entries.summary }
+      eventType: { disposition: archive-only, target: legacy_history_entries.summary }
+      level: { disposition: archive-only, target: legacy_history_entries.outcome }
+      payload: { disposition: discard, reason: raw event payloads stay in the legacy archive }
+      occurredAt: { disposition: archive-only, target: legacy_history_entries.occurred_at }
+      ingestedAt: { disposition: archive-only, target: legacy_history_entries.summary }
+      createdAt: { disposition: archive-only, target: legacy_history_entries.created_at }
+  LogLine:
+    disposition: discard
+    owner: security-owner
+    status: approved
+    columns:
+      id: { disposition: discard, reason: centralized raw activity is prohibited }
+      organizationId: { disposition: discard, reason: centralized raw activity is prohibited }
+      projectId: { disposition: discard, reason: centralized raw activity is prohibited }
+      workerId: { disposition: discard, reason: centralized raw activity is prohibited }
+      sessionId: { disposition: discard, reason: centralized raw activity is prohibited }
+      runId: { disposition: discard, reason: centralized raw activity is prohibited }
+      level: { disposition: discard, reason: centralized raw activity is prohibited }
+      source: { disposition: discard, reason: centralized raw activity is prohibited }
+      message: { disposition: discard, reason: centralized raw activity is prohibited }
+      meta: { disposition: discard, reason: centralized raw activity is prohibited }
+      occurredAt: { disposition: discard, reason: centralized raw activity is prohibited }
+      createdAt: { disposition: discard, reason: centralized raw activity is prohibited }
+  GithubWebhookDelivery:
+    disposition: archive-only
+    owner: security-owner
+    status: approved
+    columns:
+      id: { disposition: archive-only, target: legacy_id_mappings.legacy_id }
+      deliveryId: { disposition: archive-only, target: legacy_history_entries.summary }
+      eventType: { disposition: archive-only, target: legacy_history_entries.summary }
+      action: { disposition: archive-only, target: legacy_history_entries.summary }
+      repoFullName: { disposition: archive-only, target: legacy_history_entries.summary }
+      payload: { disposition: derive, target: repository_bindings.provider_repository_id; raw body is never retained }
+      jobsCreated: { disposition: archive-only, target: legacy_history_entries.summary }
+      ignoredReason: { disposition: archive-only, target: legacy_history_entries.outcome }
+      receivedAt: { disposition: archive-only, target: legacy_history_entries.occurred_at }
+  Job:
+    disposition: discard
+    owner: release-owner
+    status: approved
+    columns:
+      id: { disposition: discard, reason: executable work is recreated by startup reconciliation }
+      organizationId: { disposition: discard, reason: executable work is recreated by startup reconciliation }
+      projectId: { disposition: discard, reason: executable work is recreated by startup reconciliation }
+      type: { disposition: discard, reason: executable work is recreated by startup reconciliation }
+      repoFullName: { disposition: discard, reason: executable work is recreated by startup reconciliation }
+      issueNumber: { disposition: discard, reason: executable work is recreated by startup reconciliation }
+      pullRequestNumber: { disposition: discard, reason: executable work is recreated by startup reconciliation }
+      headSha: { disposition: discard, reason: executable work is recreated by startup reconciliation }
+      dedupKey: { disposition: discard, reason: executable work is recreated by startup reconciliation }
+      payload: { disposition: discard, reason: executable work is recreated by startup reconciliation }
+      status: { disposition: discard, reason: executable work is recreated by startup reconciliation }
+      attempts: { disposition: discard, reason: executable work is recreated by startup reconciliation }
+      maxAttempts: { disposition: discard, reason: executable work is recreated by startup reconciliation }
+      leasedByWorkerName: { disposition: discard, reason: executable work is recreated by startup reconciliation }
+      leaseExpiresAt: { disposition: discard, reason: executable work is recreated by startup reconciliation }
+      lastError: { disposition: discard, reason: executable work is recreated by startup reconciliation }
+      completedAt: { disposition: discard, reason: executable work is recreated by startup reconciliation }
+      createdAt: { disposition: discard, reason: executable work is recreated by startup reconciliation }
+      updatedAt: { disposition: discard, reason: executable work is recreated by startup reconciliation }
+  DiscordNotificationTarget:
+    disposition: import
+    owner: product-owner
+    status: approved
+    columns:
+      id: { disposition: import, target: legacy_id_mappings.legacy_id }
+      organizationId: { disposition: import, target: discord_notification_targets.organization_id }
+      projectId: { disposition: import, target: discord_notification_targets.project_id }
+      guildId: { disposition: import, target: discord_notification_targets.guild_id }
+      guildName: { disposition: import, target: discord_notification_targets.guild_name }
+      channelId: { disposition: import, target: discord_notification_targets.channel_id }
+      channelName: { disposition: import, target: discord_notification_targets.channel_name }
+      connectedDiscordUserId: { disposition: derive, target: discord_connections.account_id ownership check }
+      connectedDiscordUsername: { disposition: archive-only, target: legacy_id_mappings.metadata }
+      createdAt: { disposition: import, target: discord_notification_targets.created_at }
+      updatedAt: { disposition: import, target: discord_notification_targets.updated_at }
+  DiscordPullRequestThread:
+    disposition: import
+    owner: product-owner
+    status: approved
+    columns:
+      id: { disposition: import, target: legacy_id_mappings.legacy_id }
+      organizationId: { disposition: import, target: discord_pull_request_threads.organization_id }
+      projectId: { disposition: import, target: discord_pull_request_threads.project_id }
+      pullRequestNumber: { disposition: import, target: discord_pull_request_threads.pull_request_number }
+      channelId: { disposition: import, target: discord_pull_request_threads.channel_id }
+      reviewReadyMessageId: { disposition: import, target: discord_pull_request_threads.anchor_message_id }
+      threadChannelId: { disposition: import, target: discord_pull_request_threads.thread_channel_id }
+      lastHeadRefOid: { disposition: archive-only, target: legacy_id_mappings.metadata }
+      createdAt: { disposition: import, target: discord_pull_request_threads.created_at }
+      updatedAt: { disposition: import, target: discord_pull_request_threads.updated_at }
+  DiscordFeedbackAddressedEvent:
+    disposition: derive
+    owner: product-owner
+    status: approved
+    columns:
+      id: { disposition: derive, target: legacy_id_mappings.legacy_id }
+      organizationId: { disposition: derive, target: legacy_history_entries.organization_id }
+      projectId: { disposition: derive, target: legacy_history_entries.project_id }
+      pullRequestNumber: { disposition: derive, target: legacy_history_entries.summary }
+      headRefOid: { disposition: derive, target: legacy_history_entries.summary }
+      commentId: { disposition: derive, target: legacy_history_entries.summary }
+      commentUrl: { disposition: archive-only, target: legacy_history_entries.summary }
+      commentKind: { disposition: derive, target: legacy_history_entries.summary }
+      commentAuthorLogin: { disposition: derive, target: legacy_history_entries.summary }
+      commentSnippet: { disposition: discard, reason: human-authored content remains in the legacy archive }
+      status: { disposition: derive, target: legacy_history_entries.outcome }
+      deliveredAt: { disposition: derive, target: legacy_history_entries.occurred_at }
+      discordMessageId: { disposition: derive, target: legacy_history_entries.summary }
+      createdAt: { disposition: derive, target: legacy_history_entries.created_at }
+      updatedAt: { disposition: derive, target: legacy_history_entries.updated_at }

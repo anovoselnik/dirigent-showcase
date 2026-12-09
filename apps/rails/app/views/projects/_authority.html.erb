@@ -1,0 +1,9 @@
+<section class="panel stack" data-testid="pr-authority">
+    <h2>PR authority</h2>
+    <% update_policy = Effects::BranchUpdatePolicy.effective(@project) %>
+    <p>PR branch updates: <%= update_policy["strategy"] %> · Conflicts: <%= update_policy["conflicts"] %></p>
+    <% if update_policy["strategy"] == "manual" %><p>Automatic branch updates are off. Unset policy uses manual updates.</p><% end %>
+    <p>Policy: <%= @project.effect_policy["enabled"] ? "Enabled" : "Disabled" %></p>
+    <p>Allowed kinds: <%= @project.effect_policy.fetch("allowed_kinds", []).join(", ").presence || "None" %></p>
+    <p>The worker checks current ownership, selection, head and this policy immediately before each GitHub write. Task attempts record only the external action identities needed to recognize a write after a lost response.</p>
+  </section>

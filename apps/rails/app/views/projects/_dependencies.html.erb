@@ -1,0 +1,28 @@
+<% if @dependency_monitors.any? %>
+    <section aria-labelledby="dependencies-heading">
+      <h2 id="dependencies-heading">Dependencies</h2>
+      <p>The worker checks each prerequisite against current GitHub state before starting dependent work.</p>
+      <table>
+        <thead><tr><th>Resource</th><th>Position</th><th>Prerequisites</th><th>Status</th></tr></thead>
+        <tbody>
+          <% @dependency_monitors.each do |monitor| %>
+            <% context = @dependency_graph.context(monitor) %>
+            <tr>
+              <td><%= monitor.resource_kind.humanize %> #<%= monitor.resource_number %></td>
+              <td><%= context["position"] %></td>
+              <td><%= context["prerequisites"].map { |item| "#{item['kind']}:#{item['number']} (#{item['policy']})" }.join(", ").presence || "None" %></td>
+              <td>
+                <% if monitor.task %>
+                  <% status = Tasks::Status.call(monitor.task) %>
+                  <%= status.label %><% if status.waiting_reason %> · <%= status.waiting_reason %><% end %>
+                <% else %>
+                  Not yet selected by the worker
+                <% end %>
+                <% if context["descendants"].any? %><p>Dependents: <%= context["descendants"].map { |item| "#{item['kind']}:#{item['number']}" }.join(", ") %></p><% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </section>
+  <% end %>

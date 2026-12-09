@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "source": "Requests from the Node worker parity fixture (#31, PR #53) and every other Node worker endpoint, retained to prove Rails rejects them.",
+  "requests": [
+    { "method": "GET", "path": "/v1/jobs/next?wait=0&worker=parity-worker", "body": null },
+    { "method": "POST", "path": "/v1/jobs/job-success-31/heartbeat", "body": {} },
+    { "method": "POST", "path": "/v1/jobs/job-success-31/complete", "body": { "version": 1 } },
+    { "method": "GET", "path": "/v1/jobs/next?wait=0&worker=parity-worker", "body": null },
+    {
+      "method": "POST",
+      "path": "/v1/jobs/job-failure-31/fail",
+      "body": { "version": 1, "error": "agent exited with status 1", "retryable": true }
+    },
+    {
+      "method": "POST",
+      "path": "/v1/jobs",
+      "body": { "version": 1, "type": "pr.care", "repoFullName": "anovoselnik/dirigent", "pullRequestNumber": 31 }
+    },
+    {
+      "method": "POST",
+      "path": "/v1/workers/register",
+      "body": { "workerId": "parity-worker", "name": "parity-worker", "hostname": "parity", "platform": "linux", "version": "0.1.0" }
+    },
+    { "method": "POST", "path": "/v1/workers/heartbeat", "body": { "workerId": "parity-worker", "sessionId": "parity-session" } },
+    { "method": "POST", "path": "/v1/events/batch", "body": { "events": [ { "type": "run.started", "runId": "parity-run" } ] } },
+    { "method": "POST", "path": "/v1/logs/batch", "body": { "lines": [ { "runId": "parity-run", "stream": "stdout", "line": "raw output" } ] } },
+    { "method": "POST", "path": "/v1/notifications/pr-ready", "body": { "repoFullName": "anovoselnik/dirigent", "pullRequestNumber": 31 } },
+    { "method": "POST", "path": "/v1/notifications/pr-feedback-addressed", "body": { "repoFullName": "anovoselnik/dirigent", "pullRequestNumber": 31 } },
+    { "method": "POST", "path": "/v1/notifications/pr-merge-ready", "body": { "repoFullName": "anovoselnik/dirigent", "pullRequestNumber": 31 } },
+    { "method": "POST", "path": "/v1/notifications/pr-care-alert", "body": { "repoFullName": "anovoselnik/dirigent", "pullRequestNumber": 31 } },
+    { "method": "POST", "path": "/v1/github/installation-token", "body": {} },
+    { "method": "GET", "path": "/api/v1/jobs/next?wait=0&worker=parity-worker", "body": null },
+    { "method": "POST", "path": "/api/v1/workers/register", "body": { "workerId": "parity-worker" } }
+  ]
+}

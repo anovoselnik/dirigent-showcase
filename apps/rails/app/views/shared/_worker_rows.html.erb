@@ -1,0 +1,14 @@
+<% if workers.any? %>
+  <% workers.each do |worker| %>
+    <article class="compact-row">
+      <div class="compact-row-header"><%= link_to worker.client_name, project_worker_path(worker.project, worker) %><%= status_badge worker.connectivity_state, label: worker.connectivity_state == "connected" ? "Online" : "Offline" %></div>
+      <p><%= worker.project.name %> · <%= worker.health_state&.humanize || "Awaiting heartbeat" %></p>
+      <p><%= Projects::DevelopmentStatus.execution(worker) %></p>
+      <p>Owner: <%= worker.owner || "Policy read only" %></p>
+      <% attempt = worker.current_task_attempt %>
+      <p>Current task: <%= attempt ? current_task_label(attempt) : "None" %></p>
+    </article>
+  <% end %>
+<% else %>
+  <div class="empty-state"><h3>No engines connected.</h3><p>Run <code>dirigent login</code> once on your machine, then <code>dirigent setup</code> in a checkout to connect its repository.</p></div>
+<% end %>

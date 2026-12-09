@@ -1,0 +1,11 @@
+<article class="status-card" data-testid="worker-<%= worker.public_id %>">
+  <h2><%= link_to worker.client_name, project_worker_path(worker.project, worker), data: { turbo_frame: "_top" } %></h2>
+  <p class="status-card__state"><%= worker.connectivity_state.humanize %></p>
+  <p><%= worker.health_state&.humanize || "Awaiting first heartbeat" %></p>
+  <p><%= worker.client_version %> · Protocol <%= worker.protocol_version %></p>
+  <p>Owner: <%= worker.owner || "Policy read only" %></p>
+  <p>Run: <%= worker.run_id || "None" %> · <%= worker.execution_owner? ? "Execution owner" : "Released / non-executing" %></p>
+  <% attempt = worker.current_task_attempt %>
+  <p>Current work: <%= attempt ? current_task_label(attempt) : "None" %></p>
+  <p>Last seen <%= time_tag worker.last_seen_at %></p>
+</article>

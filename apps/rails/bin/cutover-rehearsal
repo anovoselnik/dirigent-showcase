@@ -1,0 +1,28 @@
+#!/usr/bin/env ruby
+
+require "json"
+require "optparse"
+require_relative "../lib/operations/cutover_rehearsal"
+
+options = {}
+OptionParser.new do |parser|
+  parser.banner = "Usage: bin/cutover-rehearsal --input PATH [--output PATH]"
+  parser.on("--input PATH") { |path| options[:input] = path }
+  parser.on("--output PATH") { |path| options[:output] = path }
+end.parse!
+
+abort "--input is required" unless options[:input]
+
+begin
+  result = Operations::CutoverRehearsal.evaluate(JSON.parse(File.read(options.fetch(:input))))
+rescue Operations::CutoverRehearsal::InvalidEvidence => error
+  puts JSON.pretty_generate("schema_version" => 1, "status" => "invalid-evidence", "errors" => error.errors)
+  exit 1
+rescue JSON::ParserError
+  puts JSON.pretty_generate("schema_version" => 1, "status" => "invalid-evidence", "errors" => [ "input is not valid JSON" ])
+  exit 1
+end
+json = JSON.pretty_generate(result) << "\n"
+File.write(options.fetch(:output), json) if options[:output]
+puts json
+exit 2 if result.fetch("status") == "blocked"

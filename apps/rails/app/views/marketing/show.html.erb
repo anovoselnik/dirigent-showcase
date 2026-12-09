@@ -1,0 +1,145 @@
+<section class="marketing-hero" aria-labelledby="headline">
+  <div class="marketing-intro">
+    <p class="marketing-eyebrow">Your issues. Your agents. Your judgment.</p>
+    <h1 id="headline">From GitHub issue to a PR ready for your review.</h1>
+    <p class="marketing-lead">Dirigent turns prioritized GitHub issues into pull requests, then keeps them moving. For developers and small teams working with coding agents.</p>
+  </div>
+  <%= render "marketing/signup", frame: "waitlist", prefix: "", eyebrow: "Stay in the loop" %>
+</section>
+<section id="how-it-works" class="marketing-care" aria-labelledby="care-title" tabindex="-1">
+  <p class="marketing-eyebrow">How it works / Illustrative example</p>
+  <h2 id="care-title">The PR is the beginning.<br>Care keeps it moving.</h2>
+  <p class="marketing-example-note">One fictional issue, followed through review. This is an illustration, not a live GitHub session.</p>
+  <div class="marketing-example-issue">
+    <span class="marketing-eyebrow">Example issue</span>
+    <h3>Keep filters when returning to the issue list</h3>
+    <p>Opening an issue and going back should preserve the selected status and label filters.</p>
+  </div>
+  <ol class="marketing-workflow" role="list">
+    <li>
+      <p class="marketing-eyebrow">01 / Prioritize</p>
+      <h3>You choose the next issue</h3>
+      <p>You prioritize the filter issue and define what success means: returning to the list keeps both filters selected.</p>
+      <p class="marketing-workflow-evidence">Scope: preserve status + label</p>
+    </li>
+    <li>
+      <p class="marketing-eyebrow">02 / Implement</p>
+      <h3>An agent builds the change</h3>
+      <p>Using the issue and repository context, the agent carries the filters into the issue link and adds a return-navigation test.</p>
+      <p class="marketing-workflow-evidence">Change: retain filters in the return URL</p>
+    </li>
+    <li>
+      <p class="marketing-eyebrow">03 / Open the PR</p>
+      <h3>The change becomes reviewable</h3>
+      <p>Dirigent opens a pull request for the filter fix, with a summary and test evidence. The PR stays open while checks and review run.</p>
+      <p class="marketing-workflow-evidence">PR: Keep issue-list filters on return</p>
+    </li>
+    <li class="marketing-workflow-feedback">
+      <p class="marketing-eyebrow">04 / Review</p>
+      <h3>Feedback reveals an edge case</h3>
+      <blockquote>“A label containing &amp; breaks the return URL. Encode the filter values and add a regression test.”</blockquote>
+      <p>An allowed bot reviewer identifies actionable feedback on this same PR. Handoff waits for the fix.</p>
+      <p class="marketing-workflow-evidence">Review → fix → review again</p>
+    </li>
+    <li class="marketing-workflow-feedback">
+      <p class="marketing-eyebrow">05 / Fix and recheck</p>
+      <h3>Dirigent carries the PR forward</h3>
+      <p>The agent encodes the filter values and tests a label named “UI &amp; UX”. Dirigent updates the same PR, answers the feedback, and reviews the new revision against the issue.</p>
+      <p class="marketing-workflow-evidence">Checks and review run again on the fix</p>
+    </li>
+    <li>
+      <p class="marketing-eyebrow">06 / Human handoff</p>
+      <h3>Ready for your judgment</h3>
+      <p>In this example, the latest revision clears the merge-ready gate:</p>
+      <ul class="marketing-readiness">
+        <li>All visible, non-skipped checks pass.</li>
+        <li>Dirigent’s review against the issue passes.</li>
+        <li>Required approvals are in; no active change requests or unresolved review threads remain.</li>
+        <li>The PR is open, non-draft, and mergeable without conflicts.</li>
+      </ul>
+      <p>Dirigent sends a handoff. You decide whether and when to merge.</p>
+    </li>
+  </ol>
+  <div class="marketing-workflow-handoff">
+    <p>Real work may need more cycles or a human decision. Completion isn’t guaranteed, and Dirigent does not automatically merge.</p>
+    <a href="#waitlist">Join the waitlist</a>
+  </div>
+</section>
+<section id="benefits" class="marketing-section" aria-labelledby="benefits-title" tabindex="-1">
+  <p class="marketing-eyebrow">Why Dirigent</p>
+  <h2 id="benefits-title">You set the priorities.<br>Dirigent keeps the work moving.</h2>
+  <ul class="marketing-cards" role="list">
+    <li>
+      <p class="marketing-eyebrow">Prioritized pickup</p>
+      <h3>Ready issues become verified PRs</h3>
+      <p>Label an open issue <code>dirigent:ready</code> and the worker picks it up. Your configured agent implements it in a fresh worktree of your checkout, your repository’s own test command runs, and Dirigent opens a pull request. Open “blocked by” prerequisites make the issue wait.</p>
+    </li>
+    <li>
+      <p class="marketing-eyebrow">Continued PR care</p>
+      <h3>Opening the PR isn’t the finish line</h3>
+      <p>Dirigent keeps caring for its PRs: actionable feedback from allowed bot reviewers, CI repairs, and updates from the target branch land on the same pull request. Add <code>dirigent:watch</code> to bring another PR into care.</p>
+    </li>
+    <li>
+      <p class="marketing-eyebrow">Human judgment</p>
+      <h3>Decisions come back to you</h3>
+      <p>Human review threads stay yours unless you ask Dirigent to act. Failing checks, unresolved review blockers, and missing human decisions hold a PR back from merge-ready, and work that needs your input is handed back. Dirigent never performs the final merge.</p>
+    </li>
+  </ul>
+</section>
+<section id="integrations" class="marketing-section" aria-labelledby="integrations-title" tabindex="-1">
+  <p class="marketing-eyebrow">Integrations</p>
+  <h2 id="integrations-title">What connects to what</h2>
+  <p class="marketing-section-lead">Each part has one job. The worker coordinates them, and you stay in control of each connection.</p>
+  <dl class="marketing-integrations">
+    <div>
+      <dt>Dirigent worker</dt>
+      <dd>A native command you run on your own Linux or macOS machine, one engine per repository. It selects work, runs one task at a time in disposable workspaces, runs verification, and makes every GitHub write. Raw command and agent output stays in the local control directory; the Dirigent web app receives bounded status summaries to coordinate tasks and show progress.</dd>
+    </div>
+    <div>
+      <dt>Coding agents: Codex or Claude</dt>
+      <dd>Implementation and PR care run through the Codex CLI or Claude Code, signed in with your own credentials. Configure one or both in order; Claude Code with Opus 5.5 is the default. Agents work in a worktree of your checkout with your own environment and access, so use Dirigent on repositories where you control who marks issues ready. Agents are told to leave commits, pushes and GitHub writes to Dirigent, which is an instruction rather than a guarantee.</dd>
+    </div>
+    <div>
+      <dt>GitHub</dt>
+      <dd>Issues labelled <code>dirigent:ready</code> and pull requests labelled <code>dirigent:watch</code> are what Dirigent works on. Before each write, the worker rechecks labels, branch heads, and project settings, so removing a label stops further writes.</dd>
+    </div>
+    <div>
+      <dt>Discord notifications</dt>
+      <dd>Each project can choose one Discord server and channel. Dirigent posts when a PR reaches merge-ready, reusing the PR’s existing Discord conversation when there is one, and when a failure stops automatic work. Waiting and needs-input states appear in the browser and command center instead.</dd>
+    </div>
+  </dl>
+</section>
+<section id="faq" class="marketing-section" aria-labelledby="faq-title" tabindex="-1">
+  <p class="marketing-eyebrow">FAQ</p>
+  <h2 id="faq-title">Questions before you join</h2>
+  <div class="marketing-faq">
+    <section aria-labelledby="faq-agents">
+      <h3 id="faq-agents">Which coding agents are supported?</h3>
+      <p>The Codex CLI and Claude Code. A project uses one of them or both in a set order, with an optional model for each. Setup only checks the agents your project actually uses.</p>
+    </section>
+    <section aria-labelledby="faq-setup">
+      <h3 id="faq-setup">What do I need to set up?</h3>
+      <p>A Git checkout of a GitHub repository on Linux or macOS where you can already run the project’s setup and tests, and a signed-in Codex CLI or Claude Code. <code>dirigent setup</code> pairs the worker through your browser, records the project’s own setup and test commands, and asks before making required GitHub changes. Tasks use your machine’s environment as a terminal would, so there is nothing else to configure.</p>
+    </section>
+    <section aria-labelledby="faq-review">
+      <h3 id="faq-review">What happens to review feedback?</h3>
+      <p>Feedback from configured bot reviewers is classified first: valuable changes are applied to the same PR, and declined or needs-human items get a reply. Human review threads stay under your authority unless you mention <code>@dirigent</code>. After a fix, checks and review run again on the new revision.</p>
+    </section>
+    <section aria-labelledby="faq-control">
+      <h3 id="faq-control">How do I stay in control?</h3>
+      <p>Labels decide what Dirigent picks up, and removing one stops new writes. <code>dirigent pause</code> finishes the current task and takes no new ones; <code>dirigent stop</code> interrupts it. Projects can run in automatic, supervised, or observation-only mode. Merging is always your decision.</p>
+    </section>
+    <section aria-labelledby="faq-waitlist">
+      <h3 id="faq-waitlist">What happens after I join the waitlist?</h3>
+      <p>We store your email address and use it for Dirigent access updates. We’ll let you know when access becomes available. Joining doesn’t create an account, and signing up again with the same address is harmless.</p>
+    </section>
+  </div>
+</section>
+<section id="join" class="marketing-closing" aria-labelledby="closing-title">
+  <div>
+    <p class="marketing-eyebrow">Your issues. Your agents. Your judgment.</p>
+    <h2 id="closing-title">Want Dirigent on your repository?</h2>
+    <p class="marketing-lead">Join the waitlist and we’ll send access updates when access becomes available.</p>
+  </div>
+  <%= render "marketing/signup", frame: "closing-waitlist", prefix: "closing-", eyebrow: "Access updates" %>
+</section>

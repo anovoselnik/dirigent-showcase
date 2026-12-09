@@ -1,0 +1,34 @@
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  max_connections: <%= ENV.fetch("APPLICATION_DATABASE_POOL", ENV.fetch("RAILS_MAX_THREADS", 5)) %>
+
+development:
+  primary:
+    <<: *default
+    url: <%= ENV.fetch("DATABASE_URL", "postgresql:///dirigent_development") %>
+  queue:
+    <<: *default
+    max_connections: <%= ENV.fetch("QUEUE_DATABASE_POOL", ENV.fetch("JOB_THREADS", 3)) %>
+    url: <%= ENV.fetch("QUEUE_DATABASE_URL", "postgresql:///dirigent_queue_development") %>
+    migrations_paths: db/queue_migrate
+
+test:
+  primary:
+    <<: *default
+    url: <%= ENV.fetch("DATABASE_URL", "postgresql:///dirigent_test") %>
+  queue:
+    <<: *default
+    max_connections: <%= ENV.fetch("QUEUE_DATABASE_POOL", ENV.fetch("JOB_THREADS", 3)) %>
+    url: <%= ENV.fetch("QUEUE_DATABASE_URL", "postgresql:///dirigent_queue_test") %>
+    migrations_paths: db/queue_migrate
+
+production:
+  primary:
+    <<: *default
+    url: <%= ENV.fetch("DATABASE_URL", "postgresql:///dirigent_production") %>
+  queue:
+    <<: *default
+    max_connections: <%= ENV.fetch("QUEUE_DATABASE_POOL", ENV.fetch("JOB_THREADS", 3)) %>
+    url: <%= ENV.fetch("QUEUE_DATABASE_URL", "postgresql:///dirigent_queue_production") %>
+    migrations_paths: db/queue_migrate

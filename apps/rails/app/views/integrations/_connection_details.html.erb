@@ -1,0 +1,13 @@
+<h2>Connected as <%= account_name %></h2>
+<p>Connection health: <%= integration_connection_health(connection) %></p>
+<p>Scopes: <%= connection.scopes.join(", ") %></p>
+<p>Connected by <%= connection.connected_by.email_address %></p>
+<% if connection.access_token_expires_at %>
+  <p>Access expires <%= time_tag connection.access_token_expires_at %></p>
+<% end %>
+<% if connection.refresh_token_expires_at %>
+  <p>Refresh expires <%= time_tag connection.refresh_token_expires_at %></p>
+<% end %>
+<% if connection.last_error_code.present? %>
+  <p role="alert">Last failure: <%= safe_integration_failure(connection.last_error_code) %></p>
+<% end %>

@@ -1,0 +1,58 @@
+<% content_for :title, "#{@worker.client_name} — Dirigent" %>
+
+<main class="shell">
+  <header class="masthead">
+    <div>
+      <p class="eyebrow"><%= @project.name %> worker engine</p>
+      <h1><%= @worker.client_name %></h1>
+    </div>
+    <%= link_to "All worker engines", project_workers_path(@project), class: "button button--quiet" %>
+  </header>
+
+  <section class="panel stack" data-testid="worker-detail">
+    <h2>Connection</h2>
+    <p class="status-card__state"><%= @worker.connectivity_state.humanize %></p>
+    <p>Health: <%= @worker.health_state&.humanize || "Awaiting first heartbeat" %></p>
+    <p>Client version <%= @worker.client_version %></p>
+    <p>Protocol <%= @worker.protocol_version %></p>
+    <p>Owner: <%= @worker.owner || "Policy read only" %></p>
+  <p>Run: <%= @worker.run_id || "None" %> · <%= @worker.execution_owner? ? "Execution owner" : "Released / non-executing" %></p>
+    <p>Last seen <%= time_tag @worker.last_seen_at %></p>
+
+    <h2>Ownership transfer</h2>
+    <% if @worker.released_at? %>
+      <% if @worker.transfer_verified_at? %>
+        <p>Released. GitHub writes verified; a replacement worker may start.</p>
+      <% else %>
+        <p>Stopped. Another machine must verify outstanding GitHub writes before it can start.</p>
+        <p><%= @worker.transfer_error %></p>
+      <% end %>
+    <% elsif @worker.transfer_started_at? %>
+      <p>Transfer blocked. The old run is fenced; replacement execution remains disabled.</p>
+      <p><%= @worker.transfer_error || "Revoking tokens and checking GitHub" %></p>
+    <% else %>
+      <p>This machine retains ownership even while disconnected. Stop it locally or revoke its controller tokens here to transfer.</p>
+    <% end %>
+    <% if @project.execution_session_id == @worker.id && current_membership&.admin? %>
+      <%= button_to "Revoke tokens and release ownership", handoff_project_worker_path(@project, @worker), class: "button" %>
+    <% end %>
+    <p>Revoking a machine login does not revoke previously issued GitHub tokens.</p>
+
+    <h2>Ability to act</h2>
+    <p><%= Projects::DevelopmentStatus.execution(@worker) %></p>
+    <p><%= Projects::DevelopmentStatus.call(@project) %></p>
+    <p><%= @worker.development_policy_current? ? "Current project policy accepted. Local prerequisites and each external action are checked before it runs." : "Project policy changed. Restart the worker to apply current authority." %></p>
+    <% if @worker.connectivity_state != "connected" %><p>Status is stale. Reconnect the worker before relying on current progress.</p><% end %>
+    <h2>Current work</h2>
+    <% if (attempt = @worker.current_task_attempt) %>
+      <p><%= link_to resource_reference(attempt.task.resource_monitor), project_path(@project, anchor: "task-#{attempt.task.public_id}") %> — <%= Tasks::Status.call(attempt.task).label %> · attempt <%= attempt.number %></p>
+    <% else %>
+      <p>No task is running on this worker engine.</p>
+    <% end %>
+  </section>
+
+  <aside class="panel stack" data-testid="local-diagnostics">
+    <h2>Need raw diagnostics?</h2>
+    <p>Use the local command center or activity journal in the worker engine's control root. Rails retains only bounded health and structured outcomes.</p>
+  </aside>
+</main>

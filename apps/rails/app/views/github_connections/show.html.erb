@@ -1,0 +1,34 @@
+<main class="shell">
+  <header class="masthead">
+    <div>
+      <p class="eyebrow">Integration</p>
+      <h1>GitHub</h1>
+    </div>
+    <%= link_to "Projects", projects_path, class: "button button--quiet" %>
+  </header>
+
+  <section class="panel">
+    <% if @github_connection %>
+      <%= render "integrations/connection_details", connection: @github_connection,
+        account_name: @github_connection.account_login %>
+      <% if @github_connection.usable? %>
+        <%= link_to "Browse repositories", github_repositories_path, class: "button" %>
+        <%= button_to "Reconnect GitHub", github_connection_oauth_start_path,
+          params: { return_to: github_connection_path }, form: { data: { turbo: false } }, class: "button button--quiet" %>
+        <%= button_to "Disconnect GitHub", github_connection_path,
+          method: :delete, class: "button button--quiet" %>
+      <% else %>
+        <% if @github_connection.revocation_error_code.present? %>
+          <p role="alert">Local access is disabled. Remote revocation could not be confirmed; review the app in GitHub settings.</p>
+        <% end %>
+        <%= button_to "Connect GitHub", github_connection_oauth_start_path,
+          params: { return_to: github_connection_path }, form: { data: { turbo: false } }, class: "button" %>
+      <% end %>
+    <% else %>
+      <p>Connection health: Not connected</p>
+      <p>Connect GitHub to choose a repository for a Dirigent project.</p>
+      <%= button_to "Connect GitHub", github_connection_oauth_start_path,
+        params: { return_to: github_connection_path }, form: { data: { turbo: false } }, class: "button" %>
+    <% end %>
+  </section>
+</main>

@@ -1,0 +1,73 @@
+name: Go native safety
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/worker/cmd/**'
+      - 'apps/worker/internal/**'
+      - 'apps/worker/go.mod'
+      - 'apps/worker/go.sum'
+      - 'apps/worker/test/**'
+      - 'contracts/**'
+      - 'scripts/**'
+      - '.github/workflows/go-native-safety.yml'
+      - '.github/workflows/go-stable-release.yml'
+  pull_request:
+    paths:
+      - 'apps/worker/cmd/**'
+      - 'apps/worker/internal/**'
+      - 'apps/worker/go.mod'
+      - 'apps/worker/go.sum'
+      - 'apps/worker/test/**'
+      - 'contracts/**'
+      - 'scripts/**'
+      - '.github/workflows/go-native-safety.yml'
+      - '.github/workflows/go-stable-release.yml'
+  workflow_dispatch:
+    inputs:
+      build:
+        description: 'Build and run extended validation (extra Actions usage)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  safety:
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # Automatic specs use Linux x64 only. ARM and builds require manual opt-in.
+        # macOS remains disabled even for manual validation.
+        runner: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.build && '["ubuntu-24.04", "ubuntu-24.04-arm"]' || '["ubuntu-24.04"]') }}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version: 1.27.1
+          cache-dependency-path: apps/worker/go.mod
+      - name: Check Go safety and native behavior
+        working-directory: apps/worker
+        run: |
+          go vet ./...
+          CGO_ENABLED=0 go test ./...
+          go test -race ./internal/controlroot ./internal/workerapi ./internal/scheduler ./internal/workspace ./internal/prcare ./internal/reconcile ./internal/agenthost ./internal/diagnostics ./internal/taskprocess
+      - name: Verify unreadable process boundaries in isolation
+        working-directory: apps/worker
+        run: go test -tags=process_isolation ./internal/taskprocess -run '^TestDiscovery(ExcludesOlderUnreadableProcessesAndBlocksNewerOnes|BlocksSplitOwnershipVariable)$'
+      - name: Enforce warm rendering and process-tree cancellation budgets
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build }}
+        working-directory: apps/worker
+        run: CGO_ENABLED=0 go test -count=1 -v ./internal/commandcenter ./internal/taskprocess -run 'TestWarmFirstPaintAndOutputRenderUnder100Milliseconds|TestCancellationKillsProcessGroupAndPreservesWorkspace'
+      - name: Build native worker without Node tooling
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build }}
+        working-directory: apps/worker
+        run: CGO_ENABLED=0 go build -trimpath -o /tmp/dirigent ./cmd/dirigent

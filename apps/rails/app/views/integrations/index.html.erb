@@ -1,0 +1,9 @@
+<% content_for :title, "Integrations — Dirigent" %>
+<main class="shell">
+  <header class="masthead"><div><p class="eyebrow">Workspace settings</p><h1>Integrations</h1><p>Connect the tools your work already lives in.</p></div></header>
+  <div class="integration-grid">
+    <%= render "summary", provider_name: "GitHub", connection: @github_connection, account_name: @github_connection&.account_login, provider_path: github_connection_path %>
+    <%= render "summary", provider_name: "Discord", connection: @discord_connection, account_name: @discord_connection&.account_username, provider_path: discord_connection_path %>
+  </div>
+  <section class="panel"><h2>One connection. Project-specific control.</h2><p class="integration-copy">GitHub access is shared with your workspace. Each project has its own repository and Discord notification target; worker engines sign in with your machine login.</p><%= link_to "Manage project settings →", projects_path %></section>
+</main>

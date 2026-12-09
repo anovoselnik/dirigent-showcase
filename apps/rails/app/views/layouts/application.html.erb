@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title><%= content_for(:title) || "Dirigent" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="application-name" content="Dirigent">
+    <meta name="theme-color" content="#0c1019">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <%# Hover prefetches race form submissions: the session cookie a prefetch
+        response sets can replace the one carrying the submission's flash. %>
+    <meta name="turbo-prefetch" content="false">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= yield :head %>
+    <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+  <body class="<%= current_user ? 'app-body' : 'auth-body' %>">
+    <a href="#main-content" class="skip-link">Skip to content</a>
+    <% if current_user %>
+      <aside class="sidebar">
+        <%= link_to dashboard_path, class: "brand", aria: { label: "Dirigent overview" } do %>
+          <span class="brand-mark" aria-hidden="true">[d<span>]</span></span> dirigent<span class="cursor" aria-hidden="true"></span>
+        <% end %>
+        <details class="mobile-navigation" data-controller="navigation" open>
+          <summary>Workspace navigation <span aria-hidden="true">≡</span></summary>
+          <div class="sidebar-content">
+            <div class="workspace" data-testid="identity">
+              <span class="nav-caption">Workspace</span>
+              <strong><%= current_organization.name %></strong>
+              <span class="workspace-role"><%= current_membership.role.humanize %> access</span>
+              <% memberships = current_user.memberships.includes(:organization).order("organizations.name") %>
+              <% if memberships.many? %>
+                <details class="workspace-switcher">
+                  <summary>Switch organization</summary>
+                  <%= form_with url: current_organization_path, method: :patch, class: "stack" do |form| %>
+                    <%= form.label :organization_id, "Current organization" %>
+                    <%= form.collection_select :organization_id, memberships.map(&:organization), :id, :name, selected: current_organization.id %>
+                    <%= form.submit "Switch organization" %>
+                  <% end %>
+                </details>
+              <% end %>
+              <span class="sr-only"><%= current_user.email_address %></span>
+            </div>
+            <nav class="primary-nav" aria-label="Main navigation">
+              <span class="nav-caption">Workstation</span>
+              <%= nav_item "Overview", dashboard_path, "▦", active: controller_name == "dashboard" && action_name == "show" %>
+              <%= nav_item "Projects", projects_path, "▤", active: @project.present? || controller_name == "projects" %>
+              <%= nav_item "Activity", activity_path, "↗", active: controller_name == "dashboard" && action_name == "activity" %>
+              <%= nav_item "Worker engines", workers_path, "⌘", active: controller_name == "dashboard" && action_name == "workers" %>
+              <span class="nav-caption nav-caption--spaced">Workspace settings</span>
+              <% if current_membership&.admin? %>
+                <%= nav_item "Integrations", integrations_path, "⇄", active: controller_name.in?(%w[integrations github_connections github_repositories discord_connections]) %>
+              <% end %>
+              <%= nav_item "Active sessions", browser_sessions_path, "▣", active: controller_name == "browser_sessions" %>
+            </nav>
+            <div class="sidebar-bottom">
+              <div class="edition"><span class="status-dot" aria-hidden="true"></span> NIGHT SHIFT <span>/</span> DIRIGENT</div>
+              <div class="user-account">
+                <span class="avatar" aria-hidden="true"><%= current_user.email_address.first(2).upcase %></span>
+                <div><strong><%= current_user.email_address.split('@').first %></strong><span><%= current_user.email_address %></span></div>
+              </div>
+              <%= button_to "Sign out ↗", session_path, method: :delete, class: "sign-out" %>
+            </div>
+          </div>
+        </details>
+      </aside>
+      <div class="app-workspace">
+        <header class="topbar">
+          <div class="breadcrumbs"><span>Workspace</span><span aria-hidden="true">/</span><strong><%= @project&.name || (controller_name == "dashboard" ? (action_name == "show" ? "Overview" : action_name.humanize) : controller_name.humanize) %></strong></div>
+          <% if preview_data? %><span class="preview-label">DEMO / MOCK DATA</span><% else %><span class="topbar-date"><%= Date.current.strftime("%d %b %Y") %></span><% end %>
+        </header>
+        <div id="main-content" tabindex="-1">
+          <div id="flash"><%= render "layouts/flash" %></div>
+          <%= yield %>
+        </div>
+        <footer class="app-footer"><span>DIRIGENT <span aria-hidden="true">/</span> Your work, in concert.</span><span>Night Shift theme</span></footer>
+      </div>
+    <% else %>
+      <div id="main-content" tabindex="-1"><%= yield %></div>
+    <% end %>
+  </body>
+</html>

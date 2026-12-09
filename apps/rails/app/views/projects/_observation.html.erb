@@ -1,0 +1,34 @@
+<% if @project.repository_binding %>
+    <% monitoring = RepositoryMonitoring::Status.call(@project.repository_binding) %>
+    <section class="panel stack" data-testid="observation-status">
+      <h2>Pull request observation</h2>
+      <p>Tracked pull requests: <%= monitoring[:tracked_count] %></p>
+      <p>Queued: <%= monitoring[:queued_count] %> · Active: <%= monitoring[:active_count] %> · Waiting: <%= monitoring[:waiting_count] %></p>
+      <p>Current work outcomes: <%= monitoring[:failed_count] %> failed · <%= monitoring[:needs_attention_count] %> need human attention · <%= monitoring[:dependency_blocked_count] %> dependency blocked</p>
+      <% if monitoring.values_at(:failed_count, :needs_attention_count, :dependency_blocked_count).any?(&:positive?) %>
+        <p><%= link_to "Review affected resources", project_path(@project, tab: "monitoring", anchor: "current-work-outcomes") %></p>
+      <% end %>
+      <p>Last webhook: <%= monitoring[:last_webhook_at] || "Not yet received" %></p>
+      <p>The worker inventories GitHub at startup and periodically, and consumes targeted webhook hints between passes.</p>
+      <p>Excluded authors: <%= monitoring[:excluded_authors].join(", ").presence || "None" %></p>
+      <p>Excluded labels: <%= monitoring[:excluded_labels].join(", ").presence || "None" %></p>
+      <p>Monitoring: <%= RepositoryMonitoring::Status.health(@project.repository_binding)[:state].humanize %> · Webhooks: <%= @project.repository_binding.webhook_health.humanize %></p>
+    </section>
+
+    <% if @current_work_outcomes.any? %>
+      <section class="panel stack" id="current-work-outcomes" data-testid="current-work-outcomes">
+        <h2>Current work needing attention</h2>
+        <p>Showing up to <%= RepositoryMonitoring::CurrentWork::MAX_AFFECTED_RESOURCES %> blocked tasks.</p>
+        <% @current_work_outcomes.each do |item| %>
+          <% monitor = item.fetch(:monitor) %>
+          <% task = item.fetch(:task) %>
+          <% resource_path = monitor.resource_kind == "pull_request" ? "pull" : "issues" %>
+          <article>
+            <h3><%= link_to "#{monitor.resource_kind.humanize} #{monitor.resource_number}", "#{@project.repository_binding.html_url}/#{resource_path}/#{monitor.resource_number}" %></h3>
+            <p><%= task.status.humanize %>: <%= task.summary %></p>
+            <% if task.next_check_at %><p>Next check: <%= task.next_check_at %></p><% end %>
+          </article>
+        <% end %>
+      </section>
+    <% end %>
+  <% end %>

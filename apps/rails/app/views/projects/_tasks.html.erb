@@ -1,0 +1,34 @@
+<section class="panel" id="tasks" aria-label="Tasks">
+  <h2>Tasks and attempts</h2>
+  <% if current_membership&.admin? && @tasks.any? %>
+    <%= button_to "Request fresh tasks", project_task_request_path(@project), class: "button button--quiet",
+      data: { turbo_submits_with: "Requesting…" } %>
+  <% end %>
+  <% if @tasks.empty? %><p>No task has started.</p><% end %>
+  <% @tasks.each do |task| %>
+    <% status = Tasks::Status.call(task) %>
+    <article id="task-<%= task.public_id %>" data-task-id="<%= task.public_id %>" data-stage="<%= status.stage %>"<% if status.readiness %> data-readiness="<%= status.readiness %>"<% end %>>
+      <h3><%= task.resource_monitor.resource_kind.humanize %><% if task.resource_monitor.resource_number.present? %> #<%= task.resource_monitor.resource_number %><% end %> · <%= task.status.humanize %></h3>
+      <p><%= task_status_badge(status) %><% if status.readiness %> <span>PR readiness: <%= status.readiness.humanize %></span><% end %></p>
+      <p>Task <%= task.public_id %> · Retry budget <%= task.retry_count %> / <%= task.retry_limit %></p>
+      <% if status.waiting_reason %><p>Waiting: <%= status.waiting_reason %></p>
+      <% elsif task.summary.present? && status.last_error.nil? %><p><%= task.summary %></p><% end %>
+      <% if status.action %><p>Needs input: <%= status.action %></p><% end %>
+      <% if status.last_error %><p>Last error: <%= status.last_error %></p><% end %>
+      <% if status.readiness == "ready" %><p>Ready for human merge at <code><%= task.outcome.dig("merge_readiness", "head_sha").first(12) %></code>; final merge remains yours.</p><% end %>
+      <% if status.readiness == "ready" && (risk_tier = risk_tier_summary(task.outcome.dig("merge_readiness", "risk_tier"))) %><p data-testid="risk-tier"><%= risk_tier %></p><% end %>
+      <% if status.rechecking %><p>New activity arrived after readiness; rechecking the current head.</p><% end %>
+      <% if status.next_retry_at %><p><%= task.failure_code.present? ? "Next retry" : "Next check" %>: <%= time_tag status.next_retry_at %></p><% end %>
+      <% if (publication = task.linked_publication) %>
+        <p><% if publication.url %><%= link_to "PR ##{publication.pull_request_number}", publication.url %><% else %>Publication awaiting confirmation<% end %> · <%= publication.branch %></p>
+        <p>Issue completion: <%= publication.issue_completion_state.humanize %></p>
+        <% if publication.issue_completion_reason.present? %><p><%= publication.issue_completion_reason %></p><% end %>
+      <% end %>
+      <details><summary>Attempt history (<%= task.attempt_count %>)</summary>
+        <ol><% task.task_attempts.sort_by(&:number).reverse.each do |attempt| %>
+          <li data-attempt-id="<%= attempt.public_id %>">Attempt <%= attempt.number %> · <%= attempt.status.humanize %> · <%= attempt.summary %><br>Run <%= attempt.run_id %> · <%= attempt.started_at.iso8601 %></li>
+        <% end %></ol>
+      </details>
+    </article>
+  <% end %>
+</section>

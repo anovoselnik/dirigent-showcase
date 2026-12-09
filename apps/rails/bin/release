@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+minimum_disk_mb="${MINIMUM_RELEASE_DISK_MB:-512}"
+available_disk_mb="$(df -Pm . | awk 'NR == 2 { print $4 }')"
+if (( available_disk_mb < minimum_disk_mb )); then
+  echo "Release requires ${minimum_disk_mb} MiB free; only ${available_disk_mb} MiB is available" >&2
+  exit 1
+fi
+
+./bin/capacity >/dev/null
+export PGOPTIONS="${PGOPTIONS:-} -c lock_timeout=${MIGRATION_LOCK_TIMEOUT:-5s} -c statement_timeout=${MIGRATION_STATEMENT_TIMEOUT:-15min}"
+exec ./bin/rails db:prepare

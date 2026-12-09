@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ "${1:-}" == "--help" ]]; then
+  echo "Usage: RESTORE_MANIFEST_PATH=... BACKUP_ENCRYPTION_PASSPHRASE=... RESTORE_APPLICATION_DATABASE_URL=...rehearsal... RESTORE_QUEUE_DATABASE_URL=...rehearsal... bin/restore-rehearsal"
+  exit 0
+fi
+
+: "${RESTORE_MANIFEST_PATH:?RESTORE_MANIFEST_PATH is required}"
+: "${BACKUP_ENCRYPTION_PASSPHRASE:?BACKUP_ENCRYPTION_PASSPHRASE is required}"
+: "${RESTORE_APPLICATION_DATABASE_URL:?RESTORE_APPLICATION_DATABASE_URL is required}"
+: "${RESTORE_QUEUE_DATABASE_URL:?RESTORE_QUEUE_DATABASE_URL is required}"
+
+for target in "$RESTORE_APPLICATION_DATABASE_URL" "$RESTORE_QUEUE_DATABASE_URL"; do
+  if [[ ! "$target" =~ rehearsal ]] || [[ "$target" == "${DATABASE_URL:-}" ]] || [[ "$target" == "${QUEUE_DATABASE_URL:-}" ]]; then
+    echo "Restore targets must be distinct databases whose names contain 'rehearsal'" >&2
+    exit 1
+  fi
+done
+
+readarray -t manifest_values < <(ruby -rjson -e '
+  manifest_path = File.expand_path(ENV.fetch("RESTORE_MANIFEST_PATH"))
+  manifest = JSON.parse(File.read(manifest_path))
+  %w[application queue].each do |name|
+    archive = manifest.fetch("archives").fetch(name)
+    puts File.expand_path(archive.fetch("path"), File.dirname(manifest_path))
+    puts archive.fetch("sha256")
+  end
+')
+application_archive="${manifest_values[0]}"
+application_sha256="${manifest_values[1]}"
+queue_archive="${manifest_values[2]}"
+queue_sha256="${manifest_values[3]}"
+
+for archive in "$application_archive" "$queue_archive"; do
+  [[ -r "$archive" ]] || { echo "Backup archive is not readable: $archive" >&2; exit 1; }
+done
+[[ "$(sha256sum "$application_archive" | cut -d' ' -f1)" == "$application_sha256" ]]
+[[ "$(sha256sum "$queue_archive" | cut -d' ' -f1)" == "$queue_sha256" ]]
+
+for target in "$RESTORE_APPLICATION_DATABASE_URL" "$RESTORE_QUEUE_DATABASE_URL"; do
+  table_count="$(psql "$target" -Atqc "SELECT count(*) FROM pg_catalog.pg_tables WHERE schemaname = 'public'")"
+  [[ "$table_count" == "0" ]] || { echo "Restore target must be empty: $target" >&2; exit 1; }
+done
+
+temporary_directory="$(mktemp -d)"
+cleanup() { rm -rf "$temporary_directory"; }
+trap cleanup EXIT
+started_at="$(date +%s)"
+
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
+  -pass env:BACKUP_ENCRYPTION_PASSPHRASE -in "$application_archive" -out "$temporary_directory/application.dump"
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
+  -pass env:BACKUP_ENCRYPTION_PASSPHRASE -in "$queue_archive" -out "$temporary_directory/queue.dump"
+pg_restore --list "$temporary_directory/application.dump" >/dev/null
+pg_restore --list "$temporary_directory/queue.dump" >/dev/null
+pg_restore --exit-on-error --no-owner --no-acl --dbname="$RESTORE_APPLICATION_DATABASE_URL" "$temporary_directory/application.dump"
+pg_restore --exit-on-error --no-owner --no-acl --dbname="$RESTORE_QUEUE_DATABASE_URL" "$temporary_directory/queue.dump"
+
+DATABASE_URL="$RESTORE_APPLICATION_DATABASE_URL" QUEUE_DATABASE_URL="$RESTORE_QUEUE_DATABASE_URL" \
+  ./bin/rails runner '
+    required = %w[organizations projects resource_monitors tasks task_attempts publications notification_intents waitlist_signups]
+    missing = required.reject { |table| ActiveRecord::Base.connection.data_source_exists?(table) }
+    raise "application restore is missing required tables" if missing.any?
+    raise "queue restore is missing durable jobs" unless SolidQueue::Record.connection.data_source_exists?("solid_queue_jobs")
+    raise "event cursor invariant failed" if ResourceMonitor.where("consumed_event_cursor > event_cursor").exists?
+    raise "task attempt invariant failed" if Task.where("attempt_count < (SELECT COUNT(*) FROM task_attempts WHERE task_attempts.task_id = tasks.id)").exists?
+  '
+
+duration_seconds="$(( $(date +%s) - started_at ))"
+tested_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+export duration_seconds tested_at
+evidence="$(ruby -rjson -e '
+  puts JSON.generate(
+    schema_version: 1,
+    tested_at: ENV.fetch("tested_at"),
+    successful: true,
+    checksum_verified: true,
+    duration_seconds: Integer(ENV.fetch("duration_seconds"), 10)
+  )
+')"
+echo "$evidence"
+if [[ -n "${RESTORE_EVIDENCE_PATH:-}" ]]; then
+  umask 077
+  printf '%s\n' "$evidence" >"$RESTORE_EVIDENCE_PATH"
+  chmod 600 "$RESTORE_EVIDENCE_PATH"
+fi

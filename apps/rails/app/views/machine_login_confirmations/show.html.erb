@@ -1,0 +1,31 @@
+<% content_for :title, "Sign in a machine — Dirigent" %>
+<main class="shell shell--narrow">
+  <header class="masthead"><div><p class="eyebrow">Machine login</p><h1>Sign in a machine</h1><p>Approve only a login you started with <code>dirigent login</code> in your own terminal.</p></div></header>
+  <section class="panel">
+    <% if flash[:machine_login_status] == "confirmed" %>
+      <h2>Machine signed in</h2><p>Return to your terminal. This code cannot be used again. You can revoke the login under <%= link_to "Active sessions", browser_sessions_path %>.</p>
+    <% elsif flash[:machine_login_status] == "cancelled" %>
+      <h2>Login cancelled</h2><p>The machine was not signed in. Run <code>dirigent login</code> again when you are ready.</p>
+    <% elsif @login_request %>
+      <h2>Confirm machine login</h2>
+      <dl class="data-pairs">
+        <div><dt>Account</dt><dd><%= current_user.email_address %></dd></div>
+        <div><dt>Machine</dt><dd><%= @login_request.name %></dd></div>
+        <div><dt>Login code</dt><dd><code><%= @login_request.code %></code></dd></div>
+        <div><dt>Expires</dt><dd><%= @login_request.expires_at.to_fs(:long) %> UTC</dd></div>
+      </dl>
+      <p>Compare this code with your terminal. The machine acts as you for every workspace you administer until you revoke the login. It does not expire.</p>
+      <%= form_with url: machine_login_confirmation_path, method: :patch do |form| %>
+        <%= form.hidden_field :code, value: @login_request.code %>
+        <div class="actions"><%= form.button "Sign in this machine", name: "decision", value: "confirm", class: "button" %><%= form.button "Cancel login", name: "decision", value: "cancel", class: "button button--quiet" %></div>
+      <% end %>
+    <% else %>
+      <h2>Enter the code from your terminal</h2>
+      <p>Run <code>dirigent login --api-origin &lt;this server URL&gt;</code> on the machine to sign in.</p>
+      <%= form_with url: machine_login_confirmation_path, data: { turbo: false } do |form| %>
+        <div class="field"><%= form.label :code, "Login code" %><%= form.text_field :code, required: true, maxlength: 16, autocomplete: "off", spellcheck: false %></div>
+        <%= form.submit "Review login", class: "button" %>
+      <% end %>
+    <% end %>
+  </section>
+</main>

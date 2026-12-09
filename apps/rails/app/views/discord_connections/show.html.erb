@@ -1,0 +1,42 @@
+<main class="shell">
+  <header class="masthead">
+    <div>
+      <p class="eyebrow">Integration</p>
+      <h1>Discord</h1>
+    </div>
+    <%= link_to "Projects", projects_path, class: "button button--quiet" %>
+  </header>
+
+  <section class="panel stack">
+    <% if @discord_connection %>
+      <%= render "integrations/connection_details", connection: @discord_connection,
+        account_name: @discord_connection.account_username %>
+      <% if @discord_connection.usable? %>
+        <%= button_to "Reconnect Discord", discord_connection_oauth_start_path,
+          params: { return_to: discord_connection_path }, class: "button button--quiet" %>
+        <%= button_to "Disconnect Discord", discord_connection_path,
+          method: :delete, class: "button button--quiet" %>
+      <% else %>
+        <% if @discord_connection.revocation_error_code.present? %>
+          <p role="alert">Local access is disabled. Remote revocation could not be confirmed; review authorized apps in Discord settings.</p>
+        <% end %>
+        <%= button_to "Connect Discord", discord_connection_oauth_start_path,
+          params: { return_to: discord_connection_path }, class: "button" %>
+      <% end %>
+    <% else %>
+      <p>Connection health: Not connected</p>
+      <p>Connect Discord to configure project notification targets.</p>
+      <%= button_to "Connect Discord", discord_connection_oauth_start_path,
+        params: { return_to: discord_connection_path }, class: "button" %>
+    <% end %>
+  </section>
+
+  <% if @bot_invite_url.present? %>
+    <section class="panel stack">
+      <h2>Dirigent bot</h2>
+      <p>Install the bot in each Discord server where a project will deliver notifications.</p>
+      <%= link_to "Install Dirigent bot", @bot_invite_url,
+        rel: "noopener noreferrer", target: "_blank", class: "button" %>
+    </section>
+  <% end %>
+</main>

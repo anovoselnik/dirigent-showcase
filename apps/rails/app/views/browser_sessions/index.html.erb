@@ -1,0 +1,82 @@
+<% content_for :title, "Active sessions — Dirigent" %>
+<main class="shell">
+  <header class="masthead">
+    <div>
+      <p class="eyebrow">Identity administration</p>
+      <h1>Active sessions</h1>
+      <p><%= current_organization.name %></p>
+    </div>
+    <%= link_to "Overview", dashboard_path, class: "button button--quiet" %>
+  </header>
+
+  <section class="panel stack">
+    <p>Revoking a session ends its HTML access and live connections immediately.</p>
+    <% if @browser_sessions.any? %>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Active browser sessions">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">User</th>
+              <th scope="col">Last used</th>
+              <th scope="col">Expires</th>
+              <th scope="col">Status</th>
+              <th scope="col">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @browser_sessions.each do |browser_session| %>
+              <tr id="<%= dom_id(browser_session) %>">
+                <td><%= browser_session.user.email_address %></td>
+                <td><%= time_tag browser_session.last_used_at %></td>
+                <td><%= time_tag browser_session.expires_at %></td>
+                <td><%= "Current session" if browser_session == current_browser_session %></td>
+                <td>
+                  <% unless browser_session == current_browser_session %>
+                    <%= button_to "Revoke", browser_session_path(browser_session), method: :delete,
+                      class: "button button--quiet" %>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <p>No active sessions.</p>
+    <% end %>
+  </section>
+
+  <section class="panel stack" aria-labelledby="machine-logins-heading">
+    <h2 id="machine-logins-heading">Machine logins</h2>
+    <p>Each machine you signed in with <code>dirigent login</code> acts as you until you revoke it. A revoked machine must run <code>dirigent login</code> again.</p>
+    <% if @machine_logins.any? %>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Machine logins">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Machine</th>
+              <th scope="col">Signed in</th>
+              <th scope="col">Last used</th>
+              <th scope="col">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @machine_logins.each do |machine_login| %>
+              <tr id="<%= dom_id(machine_login) %>">
+                <td><%= machine_login.name %></td>
+                <td><%= time_tag machine_login.created_at %></td>
+                <td><%= machine_login.last_used_at ? time_tag(machine_login.last_used_at) : "Never" %></td>
+                <td>
+                  <%= button_to "Revoke", machine_login_path(machine_login), method: :delete,
+                    class: "button button--quiet", form: { aria: { label: "Revoke #{machine_login.name}" } } %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <p>No machines are signed in.</p>
+    <% end %>
+  </section>
+</main>

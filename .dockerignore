@@ -1,0 +1,11 @@
+.git
+.DS_Store
+.disco
+artifacts
+*.log
+apps/rails/log/*
+apps/rails/tmp/*
+apps/rails/storage/*
+apps/rails/config/master.key
+apps/rails/.bundle
+apps/rails/vendor/bundle

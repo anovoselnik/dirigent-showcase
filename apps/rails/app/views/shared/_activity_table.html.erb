@@ -1,0 +1,20 @@
+<% if activity.any? %>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Task activity">
+    <table>
+      <thead><tr><th scope="col">Resource / work</th><th scope="col">Project</th><th scope="col">State</th><th scope="col">Updated</th></tr></thead>
+      <tbody>
+        <% activity.each do |task| %>
+          <% monitor, status = task.resource_monitor, Tasks::Status.call(task) %>
+          <tr data-testid="activity-<%= task.public_id %>" data-state="<%= task.status %>" data-stage="<%= status.stage %>">
+            <td class="resource-cell"><%= link_to resource_title(monitor), project_path(task.project, anchor: "task-#{task.public_id}") %><small><span class="resource-number"><%= resource_reference(monitor) %></span> <%= status.action || status.last_error || status.waiting_reason || task.summary.presence || "Attempt #{task.attempt_count}" %></small></td>
+            <td><%= link_to task.project.name, project_path(task.project) %></td>
+            <td><%= task_status_badge(status) %></td>
+            <td><%= time_tag task.updated_at, "#{time_ago_in_words(task.updated_at)} ago" %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% else %>
+  <div class="empty-state"><span class="empty-mark" aria-hidden="true">[ · ]</span><h3>No activity yet.</h3><p>Tasks will appear here when a worker starts processing your repositories.</p></div>
+<% end %>

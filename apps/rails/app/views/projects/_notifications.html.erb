@@ -1,0 +1,27 @@
+<section class="panel stack" data-testid="discord-notification-target">
+    <h2>Discord notifications</h2>
+    <% if @discord_notification_target %>
+      <p>Server: <%= @discord_notification_target.guild_name %></p>
+      <p>Channel: <%= @discord_notification_target.channel_name %></p>
+      <% if current_membership&.admin? %>
+        <%= link_to "Change Discord target",
+          edit_project_discord_notification_target_path(@project), class: "button button--quiet" %>
+        <%= button_to "Send test notification",
+          test_project_discord_notification_target_path(@project), class: "button" %>
+      <% end %>
+    <% else %>
+      <p>No Discord notification target is configured.</p>
+      <% if current_membership&.admin? %>
+        <%= link_to "Configure Discord target",
+          edit_project_discord_notification_target_path(@project), class: "button" %>
+      <% end %>
+    <% end %>
+
+    <% @notification_intents.each do |intent| %>
+      <article data-testid="notification-intent-<%= intent.public_id %>">
+        <p><%= { "test" => "Test delivery", "merge_ready" => "Merge-ready handoff" }.fetch(intent.kind, intent.kind.humanize) %>: <%= intent.handoff_state.humanize %></p>
+        <% if intent.provider_message_id.present? %><p>Provider message: <%= intent.provider_message_id %></p><% end %>
+        <% if intent.failure_code.present? %><p>Failure: <%= intent.failure_code.humanize %></p><% end %>
+      </article>
+    <% end %>
+  </section>

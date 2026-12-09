@@ -1,0 +1,37 @@
+<%# Both waitlist forms post to the same endpoint. Errors and focus belong to the
+    submitted form; a saved signup is shown by every form on the next render. %>
+<% submitted = @signup_form == frame %>
+<% error = @signup_error if submitted %>
+<% ids = { title: "#{prefix}signup-title", error: "#{prefix}signup-error", note: "#{prefix}access-updates", email: "#{prefix}email_address", website: "#{prefix}website" } %>
+<%= turbo_frame_tag frame, tabindex: "-1" do %>
+  <section class="marketing-signup" aria-labelledby="<%= ids[:title] %>" data-controller="waitlist">
+    <p class="marketing-eyebrow"><%= eyebrow %></p>
+    <h2 id="<%= ids[:title] %>">Join the waitlist</h2>
+    <%# Without scripts, focus reaches the outcome through the success redirect's
+        fragment, or autofocus on a rendered error; the waitlist controller
+        focuses it after a Turbo frame render. %>
+    <% if flash[:waitlist_success] %>
+      <%= tag.p "You’re on the list. We’ll use your email for Dirigent access updates.", id: "#{frame}-status", role: "status", tabindex: "-1", data: { waitlist_target: ("feedback" if flash[:waitlist_success] == frame) } %>
+    <% else %>
+      <% if error %>
+        <p id="<%= ids[:error] %>" role="alert" aria-live="assertive" tabindex="-1" autofocus data-waitlist-target="feedback"><%= error %></p>
+      <% end %>
+      <%= form_with url: waitlist_path, data: { action: "turbo:submit-start->waitlist#pending turbo:submit-end->waitlist#finished" } do |form| %>
+        <%= hidden_field_tag :signup_form, frame, id: nil %>
+        <%= form.label :email_address, "Email address", for: ids[:email] %>
+        <%= form.email_field :email_address, id: ids[:email], required: true, maxlength: 254, autocomplete: "email", spellcheck: false, aria: { describedby: error ? "#{ids[:note]} #{ids[:error]}" : ids[:note], invalid: error.present? } %>
+        <div class="marketing-trap" aria-hidden="true" inert>
+          <%= form.label :website, "Leave this field empty", for: ids[:website] %>
+          <%= form.text_field :website, id: ids[:website], tabindex: -1, autocomplete: "off" %>
+        </div>
+        <% @attribution&.each do |field, value| %>
+          <%= hidden_field_tag field, value, id: nil %>
+        <% end %>
+        <%= form.button "Join the waitlist", data: { turbo_submits_with: "Joining…" } %>
+        <p role="status" data-waitlist-target="pending" hidden>Saving your signup…</p>
+        <p role="alert" tabindex="-1" data-waitlist-target="retry" hidden>We couldn’t reach the server. Please try again.</p>
+      <% end %>
+    <% end %>
+    <p id="<%= ids[:note] %>" class="marketing-note">We’ll use your email for Dirigent access updates.</p>
+  </section>
+<% end %>

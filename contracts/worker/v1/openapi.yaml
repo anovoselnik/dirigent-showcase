@@ -1,0 +1,1678 @@
+openapi: 3.0.4
+info:
+  title: Dirigent worker contract
+  version: 1.0.0
+  description: >-
+    Worker contract between Rails and the project worker engine. Rails owns
+    project policy, execution ownership, durable task records, manual requests,
+    repository hints and notifications; the worker owns selection and execution.
+    Both sides require the same protocol_version; there is no capability
+    negotiation or compatibility with earlier revisions. Every authenticated
+    request carries the machine login of `dirigent login`. Requests about a
+    project name it, directly or through their session, and act only while the
+    login's user is enabled and administers the project's organization.
+paths:
+  /worker/v1/sessions/{session_id}/tasks:
+    get:
+      operationId: getTaskControl
+      security:
+        - workerBearer: []
+      parameters:
+        - name: after
+          in: query
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Current execution owner response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskControl'
+        '400':
+          $ref: '#/components/responses/WorkerError'
+        '401':
+          $ref: '#/components/responses/WorkerError'
+        '403':
+          $ref: '#/components/responses/WorkerError'
+        '409':
+          $ref: '#/components/responses/WorkerError'
+        '503':
+          $ref: '#/components/responses/WorkerError'
+  /worker/v1/sessions/{session_id}/task-requests:
+    post:
+      operationId: requestTask
+      security:
+        - workerBearer: []
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskRequest'
+      responses:
+        '200':
+          description: Current execution owner response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkerTaskState'
+        '400':
+          $ref: '#/components/responses/WorkerError'
+        '401':
+          $ref: '#/components/responses/WorkerError'
+        '403':
+          $ref: '#/components/responses/WorkerError'
+        '409':
+          $ref: '#/components/responses/WorkerError'
+        '503':
+          $ref: '#/components/responses/WorkerError'
+  /worker/v1/sessions/{session_id}/events:
+    post:
+      operationId: consumeRepositoryEvents
+      security:
+        - workerBearer: []
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RepositoryEventConsumption'
+      responses:
+        '204':
+          description: Consumed observed repository hints
+        '400':
+          $ref: '#/components/responses/WorkerError'
+        '401':
+          $ref: '#/components/responses/WorkerError'
+        '403':
+          $ref: '#/components/responses/WorkerError'
+        '409':
+          $ref: '#/components/responses/WorkerError'
+        '503':
+          $ref: '#/components/responses/WorkerError'
+  /worker/v1/sessions/{session_id}/task-reports:
+    post:
+      operationId: reportWorkerTask
+      security:
+        - workerBearer: []
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkerTaskReport'
+      responses:
+        '200':
+          description: Current execution owner response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkerTaskState'
+        '400':
+          $ref: '#/components/responses/WorkerError'
+        '401':
+          $ref: '#/components/responses/WorkerError'
+        '403':
+          $ref: '#/components/responses/WorkerError'
+        '409':
+          $ref: '#/components/responses/WorkerError'
+        '503':
+          $ref: '#/components/responses/WorkerError'
+  /worker/v1/sessions/{session_id}/controller-authorization:
+    post:
+      operationId: createControllerAuthorization
+      security:
+        - workerBearer: []
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Current execution owner response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ControllerAuthorization'
+        '400':
+          $ref: '#/components/responses/WorkerError'
+        '401':
+          $ref: '#/components/responses/WorkerError'
+        '403':
+          $ref: '#/components/responses/WorkerError'
+        '409':
+          $ref: '#/components/responses/WorkerError'
+        '422':
+          $ref: '#/components/responses/WorkerError'
+        '503':
+          $ref: '#/components/responses/WorkerError'
+  /worker/v1/github/read-authorization:
+    post:
+      operationId: createGithubReadAuthorization
+      summary: Mint short-lived read-only GitHub access for the authenticated project's active repository
+      security:
+        - workerBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [session_id]
+              properties:
+                session_id:
+                  type: string
+                  format: uuid
+      responses:
+        "200":
+          description: Repository-scoped read authorization; never persist or forward to an agent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GithubReadAuthorizationResponse"
+        "400":
+          $ref: "#/components/responses/WorkerError"
+        "401":
+          $ref: "#/components/responses/WorkerError"
+        "403":
+          $ref: "#/components/responses/WorkerError"
+        "422":
+          $ref: "#/components/responses/WorkerError"
+        "503":
+          $ref: "#/components/responses/WorkerError"
+  /worker/v1/sessions:
+    post:
+      operationId: createWorkerSession
+      summary: Authenticate a project worker and open its session
+      security:
+        - workerBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionRequest"
+      responses:
+        "201":
+          description: Opened worker session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionResponse"
+        "400":
+          $ref: "#/components/responses/WorkerError"
+        "401":
+          $ref: "#/components/responses/WorkerError"
+        "403":
+          $ref: "#/components/responses/WorkerError"
+        "404":
+          $ref: "#/components/responses/WorkerError"
+        "409":
+          $ref: "#/components/responses/WorkerError"
+  /worker/v1/sessions/{session_id}/release:
+    post:
+      operationId: releaseWorkerSession
+      summary: Release execution ownership after all owned execution has stopped
+      security:
+        - workerBearer: []
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [execution_stopped]
+              properties:
+                execution_stopped:
+                  type: boolean
+                  enum: [true]
+      responses:
+        "204":
+          description: Ownership released
+        "401":
+          $ref: "#/components/responses/WorkerError"
+        "403":
+          $ref: "#/components/responses/WorkerError"
+        "404":
+          $ref: "#/components/responses/WorkerError"
+        "409":
+          $ref: "#/components/responses/WorkerError"
+  /worker/v1/sessions/{session_id}/heartbeats:
+    post:
+      operationId: createWorkerHeartbeat
+      summary: Report bounded health for an open worker session
+      security:
+        - workerBearer: []
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HeartbeatRequest"
+      responses:
+        "200":
+          description: Heartbeat accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HeartbeatResponse"
+        "400":
+          $ref: "#/components/responses/WorkerError"
+        "401":
+          $ref: "#/components/responses/WorkerError"
+        "403":
+          $ref: "#/components/responses/WorkerError"
+        "404":
+          $ref: "#/components/responses/WorkerError"
+  /worker/v1/repository-connections:
+    post:
+      operationId: connectRepository
+      summary: Find or create the project bound to a GitHub repository, for `dirigent setup`
+      description: >-
+        Looks for the repository among the organizations the signed-in user
+        administers. A repository bound to one project returns it; one no
+        project binds gets a project in the one organization whose GitHub
+        connection can see it. Several candidates return choice_required with
+        the choices; the request is repeated with project_id or organization.
+      security:
+        - workerBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RepositoryConnectionRequest"
+      responses:
+        "200":
+          description: The connected project, or the choices to pick from
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RepositoryConnection"
+        "400":
+          $ref: "#/components/responses/WorkerError"
+        "401":
+          $ref: "#/components/responses/WorkerError"
+        "403":
+          $ref: "#/components/responses/WorkerError"
+        "404":
+          $ref: "#/components/responses/WorkerError"
+        "409":
+          $ref: "#/components/responses/WorkerError"
+        "422":
+          $ref: "#/components/responses/WorkerError"
+        "429":
+          $ref: "#/components/responses/WorkerError"
+        "503":
+          $ref: "#/components/responses/WorkerError"
+  /worker/v1/machine-login-requests:
+    post:
+      operationId: startMachineLogin
+      summary: Start the device-code exchange of `dirigent login`
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MachineLoginStartRequest"
+      responses:
+        "201":
+          description: Device code; the device token is a secret that only polls and cancels this request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MachineLoginStart"
+        "400":
+          $ref: "#/components/responses/WorkerError"
+        "429":
+          $ref: "#/components/responses/WorkerError"
+    delete:
+      operationId: cancelMachineLogin
+      summary: Cancel a login request the worker abandoned
+      security:
+        - workerBearer: []
+      responses:
+        "204":
+          description: Request cancelled, or already finished
+        "404":
+          $ref: "#/components/responses/WorkerError"
+        "429":
+          $ref: "#/components/responses/WorkerError"
+  /worker/v1/machine-login-requests/exchange:
+    post:
+      operationId: exchangeMachineLogin
+      summary: Poll a login request with its device token; once confirmed, receive the machine login once
+      security:
+        - workerBearer: []
+      responses:
+        "200":
+          description: Pending, slow down, or complete with the machine login
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MachineLoginExchange"
+        "404":
+          $ref: "#/components/responses/WorkerError"
+        "429":
+          $ref: "#/components/responses/WorkerError"
+  /worker/v1/machine-login:
+    get:
+      operationId: getMachineLogin
+      summary: Who the machine login signs in, and the organizations that user administers
+      security:
+        - workerBearer: []
+      responses:
+        "200":
+          description: Signed-in identity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MachineLoginIdentity"
+        "401":
+          $ref: "#/components/responses/WorkerError"
+        "429":
+          $ref: "#/components/responses/WorkerError"
+    delete:
+      operationId: revokeMachineLogin
+      summary: Revoke the machine login that authenticates this request
+      security:
+        - workerBearer: []
+      responses:
+        "204":
+          description: Machine login revoked
+        "401":
+          $ref: "#/components/responses/WorkerError"
+        "429":
+          $ref: "#/components/responses/WorkerError"
+components:
+  parameters:
+    SessionId:
+      name: session_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  securitySchemes:
+    workerBearer:
+      type: http
+      scheme: bearer
+      description: >-
+        The machine login (dgm_v1_...) of `dirigent login`; while a login
+        request is pending, its device token. A revoked or unknown login, or one
+        whose user is disabled, is refused with 401 unauthenticated.
+  responses:
+    WorkerError:
+      description: Versioned safe worker error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+  schemas:
+    RepositoryConnectionRequest:
+      type: object
+      additionalProperties: false
+      required: [protocol_version, repository]
+      properties:
+        protocol_version:
+          $ref: "#/components/schemas/ProtocolVersion"
+        repository:
+          type: string
+          description: The checkout's GitHub origin as owner/name, lowercase
+          pattern: '^[a-z0-9][a-z0-9_.-]*/[a-z0-9_.-]+$'
+          maxLength: 200
+        project_id:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Chosen project; it must be bound to the repository
+        organization:
+          type: string
+          description: Slug of the organization chosen to own a new project
+          minLength: 1
+          maxLength: 100
+    RepositoryConnection:
+      type: object
+      additionalProperties: false
+      required: [protocol_version, status]
+      properties:
+        protocol_version:
+          $ref: "#/components/schemas/ProtocolVersion"
+        status:
+          type: string
+          enum: [connected, choice_required]
+          x-enum-varnames: [RepositoryConnected, RepositoryChoiceRequired]
+        project:
+          $ref: "#/components/schemas/ConnectedProject"
+        choices:
+          type: array
+          description: Present with choice_required; at least two
+          minItems: 2
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/RepositoryConnectionChoice"
+    ConnectedProject:
+      type: object
+      additionalProperties: false
+      required: [id, name, created, organization, repository, development_mode]
+      properties:
+        id: {type: integer, format: int64, minimum: 1}
+        name: {type: string, minLength: 1, maxLength: 200}
+        created:
+          type: boolean
+          description: True when this request created the project
+        organization:
+          $ref: "#/components/schemas/OrganizationSummary"
+        repository:
+          type: string
+          maxLength: 200
+        development_mode:
+          type: string
+          enum: [automatic, supervised, observation_only]
+    RepositoryConnectionChoice:
+      type: object
+      additionalProperties: false
+      required: [organization]
+      description: >-
+        An existing project bound to the repository (with project_id), or an
+        organization that can see the repository and would own a new project.
+      properties:
+        organization:
+          $ref: "#/components/schemas/OrganizationSummary"
+        project_id: {type: integer, format: int64, minimum: 1}
+        project_name: {type: string, minLength: 1, maxLength: 200}
+    OrganizationSummary:
+      type: object
+      additionalProperties: false
+      required: [id, name, slug]
+      properties:
+        id: {type: integer, format: int64, minimum: 1}
+        name: {type: string, minLength: 1}
+        slug: {type: string, minLength: 1}
+    MachineLoginStartRequest:
+      type: object
+      additionalProperties: false
+      required: [name, protocol_version]
+      properties:
+        name:
+          type: string
+          description: Machine name shown to the user when confirming and in settings
+          minLength: 1
+          maxLength: 100
+        protocol_version:
+          $ref: "#/components/schemas/ProtocolVersion"
+    MachineLoginStart:
+      type: object
+      additionalProperties: false
+      required: [device_token, code, expires_in, interval, verification_path]
+      properties:
+        device_token: {type: string, minLength: 32, maxLength: 100}
+        code: {type: string, pattern: "^[0-9A-F]{12}$"}
+        expires_in: {type: integer, minimum: 1, maximum: 600}
+        interval: {type: integer, minimum: 1, maximum: 30}
+        verification_path: {type: string, enum: [/machine-login]}
+    MachineLoginExchange:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status: {type: string, enum: [pending, slow_down, complete]}
+        machine_login:
+          type: string
+          description: Present only when complete. A secret; store it, never print or log it.
+          pattern: "^dgm_v1_[A-Za-z0-9_-]{43}$"
+    MachineLoginIdentity:
+      type: object
+      additionalProperties: false
+      required: [protocol_version, user, organizations, machine_login]
+      properties:
+        protocol_version:
+          $ref: "#/components/schemas/ProtocolVersion"
+        user:
+          type: object
+          additionalProperties: false
+          required: [email_address]
+          properties:
+            email_address: {type: string, minLength: 1}
+        organizations:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, name, slug]
+            properties:
+              id: {type: integer, format: int64, minimum: 1}
+              name: {type: string, minLength: 1}
+              slug: {type: string, minLength: 1}
+        machine_login:
+          type: object
+          additionalProperties: false
+          required: [name, created_at]
+          properties:
+            name: {type: string, minLength: 1, maxLength: 100}
+            created_at: {type: string, format: date-time}
+    ControllerAuthorization:
+      type: object
+      additionalProperties: false
+      required: [token, repository, expires_at]
+      properties:
+        token: {type: string, minLength: 1}
+        repository: {type: string, minLength: 1}
+        expires_at: {type: string, format: date-time}
+    TaskRequest:
+      oneOf:
+        - $ref: '#/components/schemas/TaskSelectionRequest'
+        - $ref: '#/components/schemas/TaskAbandonmentRequest'
+    TaskSelectionRequest:
+      type: object
+      additionalProperties: false
+      required: [resource_kind, number, request_id]
+      properties:
+        resource_kind: {type: string, enum: [issue, pull_request]}
+        number: {type: integer, format: int64, minimum: 1}
+        request_id: {type: string, format: uuid}
+        action: {type: string, enum: [request]}
+    TaskAbandonmentRequest:
+      type: object
+      additionalProperties: false
+      required: [resource_kind, number, request_id, action, attempt_id]
+      properties:
+        resource_kind: {type: string, enum: [issue, pull_request]}
+        number: {type: integer, format: int64, minimum: 1}
+        request_id: {type: string, format: uuid}
+        action: {type: string, enum: [abandon]}
+        attempt_id: {type: string, format: uuid}
+    CareBudget:
+      type: object
+      additionalProperties: false
+      required: [key, head_sha, used, limit]
+      properties:
+        key: {type: string, minLength: 1, maxLength: 160}
+        head_sha: {type: string, pattern: "^[a-f0-9]{40}$"}
+        used: {type: integer, minimum: 0, maximum: 10}
+        limit: {type: integer, minimum: 1, maximum: 10}
+        deadline: {type: string, format: date-time}
+    TaskAction:
+      type: object
+      additionalProperties: false
+      required: [id, key, kind, branch, expected_head, head_sha, state]
+      properties:
+        id: {type: string, format: uuid}
+        key: {type: string, maxLength: 255}
+        kind: {type: string, maxLength: 64}
+        branch: {type: string, maxLength: 255}
+        expected_head: {type: string, maxLength: 64}
+        head_sha: {type: string, maxLength: 64}
+        state: {type: string, enum: [pending, applied, absent]}
+        provider_identity: {type: string, maxLength: 255}
+    CarePolicy:
+      type: object
+      additionalProperties: false
+      required: [excluded_authors, excluded_labels, allowed_kinds, pull_requests, authors, labels, branches, bot_logins, shadow_evidence_sha256, branch_update]
+      properties:
+        excluded_authors: {type: array, items: {type: string}, maxItems: 100}
+        excluded_labels: {type: array, items: {type: string}, maxItems: 100}
+        allowed_kinds: {type: array, items: {type: string}, maxItems: 16}
+        pull_requests: {type: array, items: {type: integer, format: int64}, maxItems: 100}
+        authors: {type: array, items: {type: string}, maxItems: 100}
+        labels: {type: array, items: {type: string}, maxItems: 100}
+        branches: {type: array, items: {type: string}, maxItems: 100}
+        bot_logins: {type: array, items: {type: string}, maxItems: 100}
+        shadow_evidence_sha256: {type: string, maxLength: 64}
+        branch_update:
+          $ref: '#/components/schemas/ProjectBranchUpdatePolicy'
+    RepositoryEventHint:
+      type: object
+      additionalProperties: false
+      required: [resource_kind, cursor]
+      properties:
+        resource_kind: {type: string, enum: [repository, issue, pull_request]}
+        number: {type: integer, format: int64, minimum: 1}
+        cursor: {type: integer, format: int64, minimum: 1}
+    RepositoryEventConsumption:
+      type: object
+      additionalProperties: false
+      required: [events]
+      properties:
+        events:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/RepositoryEventHint'
+    TaskControl:
+      type: object
+      additionalProperties: false
+      required: [development_mode, publication, repository, default_branch, dependencies, tasks, care_policy]
+      properties:
+        events:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/RepositoryEventHint'
+        care_policy:
+          $ref: '#/components/schemas/CarePolicy'
+        next_after: {type: integer, format: int64, minimum: 1}
+        development_mode: {type: string, enum: [automatic, supervised, observation_only]}
+        publication:
+          $ref: '#/components/schemas/ProjectPublicationPolicy'
+        repository: {type: string}
+        default_branch: {type: string}
+        dependencies:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/IssueDependency'
+        tasks:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/WorkerTaskState'
+    IssueDependency:
+      type: object
+      additionalProperties: false
+      required: [prerequisite, dependent, policy]
+      properties:
+        prerequisite:
+          $ref: '#/components/schemas/ControlResource'
+        dependent:
+          $ref: '#/components/schemas/ControlResource'
+        policy: {type: string, enum: [succeeded, ready, merged]}
+    IssuePublication:
+      type: object
+      additionalProperties: false
+      required: [id, branch, base_ref, head_sha, expected_head, marker, state, issue_completion_state]
+      properties:
+        id: {type: string, format: uuid}
+        branch: {type: string, minLength: 1, maxLength: 255}
+        base_ref: {type: string, minLength: 1, maxLength: 255}
+        head_sha: {type: string, pattern: '^[0-9a-f]{40}$'}
+        expected_head: {type: string, pattern: '^([0-9a-f]{40})?$'}
+        marker: {type: string, minLength: 1, maxLength: 255}
+        state: {type: string, enum: [pending, published, not_published]}
+        pull_request_number: {type: integer, format: int64, minimum: 1}
+        issue_completion_state: {type: string, enum: [awaiting_merge, closed_unmerged, recovery_required, completed]}
+        issue_completion_reason: {type: string, maxLength: 1000}
+    WorkerTaskState:
+      type: object
+      additionalProperties: false
+      required: [resource_kind, task_id, number, status, retry_count, retry_limit, manual]
+      properties:
+        selected: {type: boolean}
+        last_attempt_at: {type: string, format: date-time}
+        care_budgets:
+          type: array
+          maxItems: 16
+          items:
+            $ref: '#/components/schemas/CareBudget'
+        resource_kind: {type: string, enum: [issue, pull_request]}
+        task_id: {type: string, format: uuid}
+        manual: {type: boolean}
+        number: {type: integer, format: int64, minimum: 1}
+        status: {type: string, enum: [running, deferred, interrupted, completed, blocked]}
+        retry_count: {type: integer, minimum: 0, maximum: 10}
+        retry_limit: {type: integer, minimum: 1, maximum: 10}
+        next_check_at: {type: string, format: date-time}
+        summary: {type: string, maxLength: 1000}
+        failure_code: {type: string, maxLength: 64}
+        request_id: {type: string, format: uuid}
+        publication:
+          $ref: '#/components/schemas/IssuePublication'
+        observed_head: {type: string, maxLength: 64}
+        actions:
+          type: array
+          maxItems: 16
+          items:
+            $ref: '#/components/schemas/TaskAction'
+        outcome:
+          $ref: '#/components/schemas/TaskOutcome'
+
+    WorkerTaskReport:
+      type: object
+      additionalProperties: false
+      required: [resource_kind, attempt_id, sequence, number, status, retry_count, retry_limit, summary]
+      properties:
+        selected: {type: boolean}
+        event_cursor: {type: integer, format: int64, minimum: 0}
+        care_budgets:
+          type: array
+          maxItems: 16
+          items:
+            $ref: '#/components/schemas/CareBudget'
+        resource_kind: {type: string, enum: [issue, pull_request]}
+        attempt_id: {type: string, format: uuid}
+        sequence: {type: integer, minimum: 1}
+        number: {type: integer, format: int64, minimum: 1}
+        status: {type: string, enum: [running, deferred, interrupted, completed, blocked]}
+        retry_count: {type: integer, minimum: 0, maximum: 10}
+        retry_limit: {type: integer, minimum: 1, maximum: 10}
+        next_check_at: {type: string, format: date-time}
+        summary: {type: string, maxLength: 1000}
+        failure_code: {type: string, maxLength: 64}
+        request_id: {type: string, format: uuid}
+        publication:
+          $ref: '#/components/schemas/IssuePublication'
+        observed_head: {type: string, maxLength: 64}
+        actions:
+          type: array
+          maxItems: 16
+          items:
+            $ref: '#/components/schemas/TaskAction'
+        outcome:
+          $ref: '#/components/schemas/TaskOutcome'
+
+    GithubReadAuthorizationResponse:
+      type: object
+      additionalProperties: false
+      required: [project_id, repository, repository_id, token, expires_at, permissions]
+      properties:
+        project_id:
+          type: integer
+          format: int64
+          minimum: 1
+        repository:
+          type: string
+          maxLength: 200
+        repository_id:
+          type: string
+          pattern: '^[1-9][0-9]*$'
+        token:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        expires_at:
+          type: string
+          format: date-time
+        permissions:
+          type: object
+          additionalProperties: false
+          required: [contents, issues, pull_requests, checks, actions, administration]
+          properties:
+            contents: {type: string, enum: [read]}
+            issues: {type: string, enum: [read]}
+            pull_requests: {type: string, enum: [read]}
+            checks: {type: string, enum: [read]}
+            actions: {type: string, enum: [read]}
+            administration: {type: string, enum: [read]}
+    ProtocolVersion:
+      type: string
+      description: >-
+        Coordinated worker protocol revision. Rails and the worker must use the
+        same revision; a mismatch is rejected with an update-required error.
+      enum: ["2026-12-04.1"]
+      x-enum-varnames: [CurrentProtocolVersion]
+    SessionRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - project_id
+        - protocol_version
+        - client_name
+        - client_version
+      properties:
+        project_id:
+          type: integer
+          format: int64
+          minimum: 1
+        protocol_version:
+          $ref: "#/components/schemas/ProtocolVersion"
+        client_name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        client_version:
+          type: string
+          minLength: 1
+          maxLength: 32
+        execution:
+          $ref: "#/components/schemas/ExecutionIdentity"
+    ExecutionIdentity:
+      type: object
+      additionalProperties: false
+      required: [engine_id, run_id, owner]
+      properties:
+        engine_id:
+          type: string
+          format: uuid
+        run_id:
+          type: string
+          format: uuid
+        owner:
+          type: string
+          minLength: 1
+          maxLength: 200
+    ProjectBranchUpdatePolicy:
+      type: object
+      additionalProperties: false
+      required: [strategy, conflicts, max_attempts, timeout_seconds, owned_pull_requests]
+      properties:
+        owned_pull_requests:
+          type: array
+          maxItems: 100
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+        strategy:
+          type: string
+          enum: [manual, merge, rebase]
+        conflicts:
+          type: string
+          enum: [manual, agent]
+        max_attempts:
+          type: integer
+          minimum: 0
+          maximum: 10
+        timeout_seconds:
+          type: integer
+          minimum: 0
+          maximum: 1800
+    ProjectPublicationPolicy:
+      type: object
+      additionalProperties: false
+      required: [readiness]
+      properties:
+        readiness:
+          type: string
+          enum: [ready, draft]
+    SessionResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - session_id
+        - project_id
+        - protocol_version
+        - development_mode
+        - branch_update
+        - publication
+      properties:
+        coordinator_status:
+          $ref: "#/components/schemas/CoordinatorStatus"
+        branch_update:
+          $ref: "#/components/schemas/ProjectBranchUpdatePolicy"
+        publication:
+          $ref: "#/components/schemas/ProjectPublicationPolicy"
+        development_mode:
+          type: string
+          enum: [automatic, supervised, observation_only]
+          x-enum-varnames: [DevelopmentAutomatic, DevelopmentSupervised, DevelopmentObservationOnly]
+        repository:
+          $ref: "#/components/schemas/RepositoryIdentity"
+        session_id:
+          type: string
+          format: uuid
+        project_id:
+          type: integer
+          format: int64
+          minimum: 1
+        protocol_version:
+          $ref: "#/components/schemas/ProtocolVersion"
+    HealthState:
+      type: string
+      enum: [idle, busy, degraded]
+    HeartbeatRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - health_state
+      properties:
+        health_state:
+          $ref: "#/components/schemas/HealthState"
+        execution_blocker:
+          type: string
+          enum: [none, paused, care_skill_missing, maintenance_evidence_missing, execution_unavailable]
+        lifecycle_tasks:
+          type: array
+          maxItems: 1
+          items:
+            $ref: "#/components/schemas/LifecycleTask"
+    LifecycleTask:
+      type: object
+      additionalProperties: false
+      required: [attempt_id, stage]
+      properties:
+        attempt_id:
+          type: string
+          format: uuid
+        stage:
+          $ref: "#/components/schemas/TaskStage"
+    TaskStage:
+      type: string
+      description: Operator-facing task stage shared by the command center and browser.
+      enum: [implementing, fixing_ci, rebasing, reviewing, repairing, verifying, publishing, observing, recovering, cleaning_up, fresh_retry, needs_input, waiting_for_review, waiting_for_ci, waiting, failed, verification_failed, completed, ready_for_merge, abandoned]
+    HeartbeatResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - session_id
+        - accepted_at
+      properties:
+        session_id:
+          type: string
+          format: uuid
+        accepted_at:
+          type: string
+          format: date-time
+        coordinator_status:
+          $ref: "#/components/schemas/CoordinatorStatus"
+    TaskRecord:
+      type: object
+      additionalProperties: false
+      required: [task_id, attempt_id, run_id, attempt_number, status, task_status, resource_kind, retry_count, retry_limit]
+      properties:
+        task_id:
+          type: string
+          format: uuid
+        attempt_id:
+          type: string
+          format: uuid
+        run_id:
+          type: string
+          format: uuid
+        attempt_number:
+          type: integer
+          minimum: 1
+        task_status:
+          type: string
+          enum: [running, deferred, interrupted, completed, blocked]
+        status:
+          type: string
+          enum: [running, deferred, interrupted, completed, blocked]
+        resource_kind:
+          type: string
+          enum: [issue, pull_request, repository]
+        resource_number:
+          type: integer
+          format: int64
+          minimum: 1
+        retry_count:
+          type: integer
+          minimum: 0
+          maximum: 10
+        retry_limit:
+          type: integer
+          minimum: 1
+          maximum: 10
+        summary:
+          type: string
+          maxLength: 1000
+        failure_code:
+          type: string
+          maxLength: 64
+        next_check_at:
+          type: string
+          format: date-time
+        pull_request_url:
+          type: string
+          format: uri
+          maxLength: 2048
+        stage:
+          $ref: "#/components/schemas/TaskStage"
+    CoordinatorStatus:
+      type: object
+      additionalProperties: false
+      required:
+        - connectivity
+        - webhook_delivery
+        - repository_monitoring
+        - detail
+      properties:
+        task_records:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/TaskRecord"
+        connectivity:
+          type: string
+          enum: [connected]
+        repository_monitoring:
+          type: string
+          enum: [pending, polling, healthy, waiting]
+        webhook_delivery:
+          type: string
+          enum: [pending, healthy, degraded]
+        detail:
+          type: string
+          minLength: 1
+          maxLength: 200
+        dependencies:
+          type: string
+          maxLength: 2000
+        observation:
+          $ref: "#/components/schemas/ObservationStatus"
+    ObservationStatus:
+      type: object
+      additionalProperties: false
+      required: [last_webhook_at, tracked_count, queued_count, active_count, waiting_count, failed_count, needs_attention_count, dependency_blocked_count, excluded_authors, excluded_labels]
+      properties:
+        last_webhook_at:
+          type: string
+          format: date-time
+          nullable: true
+        tracked_count:
+          type: integer
+          minimum: 0
+        queued_count:
+          type: integer
+          minimum: 0
+        active_count:
+          type: integer
+          minimum: 0
+        waiting_count:
+          type: integer
+          minimum: 0
+        failed_count:
+          type: integer
+          minimum: 0
+          description: Issue and pull-request tasks blocked by a failure.
+        needs_attention_count:
+          type: integer
+          minimum: 0
+          description: Issue and pull-request tasks waiting for human input; these may also be counted as failed.
+        dependency_blocked_count:
+          type: integer
+          minimum: 0
+          description: Issue and pull-request tasks currently waiting for an unsatisfied prerequisite.
+        excluded_authors:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+            maxLength: 100
+        excluded_labels:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+            maxLength: 100
+    ControlResource:
+      type: object
+      additionalProperties: false
+      required: [kind, number]
+      properties:
+        kind:
+          type: string
+          enum: [repository, issue, pull_request]
+        number:
+          type: integer
+          format: int64
+          minimum: 1
+          nullable: true
+    RepositoryIdentity:
+      type: object
+      additionalProperties: false
+      required:
+        - provider_id
+        - full_name
+        - normalized_full_name
+        - default_branch
+      properties:
+        provider_id:
+          type: string
+          minLength: 1
+          maxLength: 100
+        full_name:
+          type: string
+          minLength: 3
+          maxLength: 255
+          pattern: "^[^/]+/[^/]+$"
+        normalized_full_name:
+          type: string
+          minLength: 3
+          maxLength: 255
+          pattern: "^[^/]+/[^/]+$"
+        default_branch:
+          type: string
+          minLength: 1
+          maxLength: 255
+    TaskOutcome:
+      type: object
+      additionalProperties: false
+      required:
+        - schema_version
+        - status
+        - summary
+        - evidence
+      properties:
+        schema_version:
+          type: string
+          enum: [v1]
+          x-enum-varnames: [TaskOutcomeSchemaVersionV1]
+        status:
+          type: string
+          enum: [succeeded]
+          x-enum-varnames: [TaskOutcomeStatusSucceeded]
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 500
+        evidence:
+          type: array
+          maxItems: 16
+          items:
+            $ref: "#/components/schemas/OutcomeEvidence"
+        handoff:
+          $ref: "#/components/schemas/OutcomeHandoff"
+        care_failure:
+          $ref: "#/components/schemas/CareFailure"
+        care:
+          $ref: "#/components/schemas/CareOutcome"
+        branch_update:
+          $ref: "#/components/schemas/BranchUpdateOutcome"
+        pull_request_observation:
+          $ref: "#/components/schemas/PullRequestObservation"
+        merge_readiness:
+          $ref: "#/components/schemas/MergeReadiness"
+    CareFailure:
+      type: object
+      additionalProperties: false
+      required: [kind, binding, summary]
+      properties:
+        kind:
+          type: string
+          enum: [missing, disabled, duplicated, changed, dependency_incomplete, malformed, repository_shadowed]
+        binding:
+          type: string
+          minLength: 1
+          maxLength: 128
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 300
+    BranchUpdateOutcome:
+      type: object
+      additionalProperties: false
+      required: [strategy, conflicts, head_sha, base_sha, base_ref, stage]
+      properties:
+        strategy:
+          type: string
+          enum: [manual, merge, rebase]
+        conflicts:
+          type: string
+          enum: [manual, agent]
+        head_sha:
+          type: string
+          pattern: "^[a-f0-9]{40}$"
+        base_sha:
+          type: string
+          pattern: "^[a-f0-9]{40}$"
+        base_ref:
+          type: string
+          minLength: 1
+          maxLength: 200
+        stage:
+          type: string
+          enum: [behind, updating, resolving_conflicts, verifying, waiting_for_ci, ready, needs_human, current]
+    CareOutcome:
+      type: object
+      additionalProperties: false
+      required:
+      - schema_version
+      - head_sha
+      - base_sha
+      - outcome
+      - findings
+      - evidence
+      - proposed_effects
+      - verification
+      - next_wake_seconds
+      - handoff
+      properties:
+        schema_version:
+          type: integer
+          enum:
+          - 1
+        head_sha:
+          type: string
+          pattern: ^[a-f0-9]{40}$
+        base_sha:
+          type: string
+          pattern: ^[a-f0-9]{40}$
+        outcome:
+          type: string
+          enum:
+          - observed
+          - blocked
+          - needs_human
+          - waiting
+          - ready
+        findings:
+          type: array
+          description: >-
+            A ready outcome may carry only informational notes here. Every
+            remaining action is a proposed effect, so findings accompanied by
+            a proposed effect or an unanswered guidance request rule out ready.
+          maxItems: 10
+          items:
+            type: string
+            minLength: 1
+            maxLength: 300
+        evidence:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - kind
+            - summary
+            - reference
+            properties:
+              kind:
+                type: string
+                enum:
+                - test
+                - check
+                - review
+                - observation
+              summary:
+                type: string
+                minLength: 1
+                maxLength: 300
+              reference:
+                type: string
+                maxLength: 300
+        proposed_effects:
+          type: array
+          description: >-
+            At most four controller actions, plus one reply per Review finding
+            and feedback revision.
+          maxItems: 24
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - kind
+            - disposition
+            - target
+            - body
+            properties:
+              kind:
+                type: string
+                enum:
+                - guidance
+                - repair
+                - retry_ci
+                - resolve_bot_thread
+                - reply_feedback
+              disposition:
+                type: string
+                description: >-
+                  Classification of a reply_feedback effect. Every other kind
+                  carries none. Providers receive this schema as strict
+                  structured output, where every property must be required, so
+                  the value is explicit rather than omitted.
+                enum: [addressed, declined, none]
+              target:
+                type: string
+                minLength: 1
+                maxLength: 100
+              body:
+                type: string
+                minLength: 1
+                maxLength: 300
+        verification:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            minLength: 1
+            maxLength: 300
+        next_wake_seconds:
+          type: integer
+          minimum: 0
+          maximum: 3600
+        handoff:
+          type: string
+          minLength: 1
+          maxLength: 500
+    PullRequestObservation:
+      type: object
+      additionalProperties: false
+      required:
+        - head_sha
+        - base_sha
+        - base_ref
+        - draft
+        - fork
+        - mergeable
+        - merge_state
+        - checks
+        - reviews
+        - started_at
+        - completed_at
+        - duration_ms
+      properties:
+        head_sha:
+          type: string
+          pattern: "^[0-9a-f]{40,64}$"
+        base_sha:
+          type: string
+          pattern: "^[0-9a-f]{40,64}$"
+        base_ref:
+          type: string
+          minLength: 1
+          maxLength: 255
+        draft:
+          type: boolean
+        authority:
+          type: string
+          enum: [observation_only]
+        fork:
+          type: boolean
+        mergeable:
+          type: boolean
+          nullable: true
+        merge_state:
+          type: string
+          enum: [behind, blocked, clean, dirty, draft, has_hooks, unknown, unstable]
+          x-enum-varnames:
+            - PullRequestMergeStateBehind
+            - PullRequestMergeStateBlocked
+            - PullRequestMergeStateClean
+            - PullRequestMergeStateDirty
+            - PullRequestMergeStateDraft
+            - PullRequestMergeStateHasHooks
+            - PullRequestMergeStateUnknown
+            - PullRequestMergeStateUnstable
+        checks:
+          $ref: "#/components/schemas/PullRequestCheckSummary"
+        reviews:
+          $ref: "#/components/schemas/PullRequestReviewSummary"
+        started_at:
+          type: string
+          format: date-time
+        completed_at:
+          type: string
+          format: date-time
+        duration_ms:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 3600000
+    PullRequestCheckSummary:
+      type: object
+      additionalProperties: false
+      required: [total, successful, failed, pending, skipped]
+      properties:
+        total:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        successful:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        failed:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        pending:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        skipped:
+          type: integer
+          minimum: 0
+          maximum: 10000
+    PullRequestReviewSummary:
+      type: object
+      additionalProperties: false
+      required: [total, approved, changes_requested, commented, dismissed]
+      properties:
+        total:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        approved:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        changes_requested:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        commented:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        dismissed:
+          type: integer
+          minimum: 0
+          maximum: 10000
+    OutcomeEvidence:
+      type: object
+      additionalProperties: false
+      required:
+        - kind
+        - result
+        - summary
+      properties:
+        kind:
+          type: string
+          enum: [test, check, review, observation]
+        result:
+          type: string
+          enum: [passed, failed, warning, informational]
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 300
+        reference:
+          type: string
+          minLength: 1
+          maxLength: 255
+    OutcomeHandoff:
+      type: object
+      additionalProperties: false
+      required:
+        - summary
+      properties:
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 500
+        unresolved_action:
+          type: string
+          minLength: 1
+          maxLength: 300
+    MergeReadiness:
+      type: object
+      additionalProperties: false
+      required:
+        - decision
+        - head_sha
+        - workflow_fingerprint
+        - evidence_version
+        - pull_request
+        - checks_summary
+        - review_evidence
+        - resolved_spec_evidence
+      properties:
+        decision:
+          type: string
+          enum: [ready, not_ready, blocked]
+        head_sha:
+          type: string
+          pattern: "^[0-9a-f]{40,64}$"
+        workflow_fingerprint:
+          type: string
+          minLength: 1
+          maxLength: 255
+        evidence_version:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: "^[A-Za-z0-9._:-]+$"
+        pull_request:
+          $ref: "#/components/schemas/MergeReadyPullRequest"
+        checks_summary:
+          type: string
+          minLength: 1
+          maxLength: 500
+        review_evidence:
+          type: string
+          minLength: 1
+          maxLength: 500
+        resolved_spec_evidence:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            type: string
+            minLength: 1
+            maxLength: 500
+        mention:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: "^<@!?[1-9][0-9]{0,99}>$"
+        risk_tier:
+          $ref: "#/components/schemas/RiskTierClassification"
+    RiskTierClassification:
+      type: object
+      additionalProperties: false
+      description: >-
+        The pull request's Risk tier from the Risk tier map on the target
+        branch's head, or the reason no tier applies. It is reported only and
+        grants nothing.
+      required: [changed_lines, changes_policy, map_commit]
+      properties:
+        tier:
+          type: string
+          minLength: 1
+          maxLength: 64
+        reason:
+          type: string
+          enum: [map_missing, map_invalid, map_empty, duplicate_tier_name]
+        detail:
+          type: string
+          minLength: 1
+          maxLength: 300
+        changed_lines:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Additions plus deletions across the whole Reviewed change
+        max_changed_lines:
+          type: integer
+          format: int64
+          minimum: 1
+        over_limit:
+          type: boolean
+        changes_policy:
+          type: boolean
+          description: The Reviewed change changes a committed file under .dirigent/
+        map_commit:
+          type: string
+          pattern: "^[0-9a-f]{40,64}$"
+          description: The target branch head the map was read from
+    MergeReadyPullRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - number
+        - title
+        - url
+      properties:
+        number:
+          type: integer
+          format: int64
+          minimum: 1
+        title:
+          type: string
+          minLength: 1
+          maxLength: 512
+        url:
+          type: string
+          format: uri
+          minLength: 1
+          maxLength: 512
+    Error:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+        - message
+        - request_id
+        - retryable
+      properties:
+        code:
+          type: string
+          description: >-
+            github_rejected reports a GitHub client error passed through with
+            its status and reason; it is never retryable. github_app_required
+            means the GitHub App is not installed for the repository's owner or
+            lacks an accepted permission; github_connection_required means the
+            organization has no usable GitHub connection. Both carry action_url.
+          enum: [invalid_request, invalid_response, unauthenticated, forbidden, not_found, task_report_conflict, ownership_conflict, temporarily_unavailable, github_rejected, github_app_required, github_connection_required]
+        message:
+          type: string
+          minLength: 1
+          maxLength: 300
+        request_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        retryable:
+          type: boolean
+        action_url:
+          type: string
+          format: uri
+          maxLength: 500
+          description: Where a person fixes what the error describes
+    ErrorEnvelope:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          $ref: "#/components/schemas/Error"

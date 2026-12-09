@@ -1,0 +1,32 @@
+<% content_for :title, "Sign in — Dirigent" %>
+<main class="login-screen">
+  <header class="login-header"><span class="brand"><span class="brand-mark" aria-hidden="true">[d]</span> dirigent<span class="cursor" aria-hidden="true"></span></span><span class="nav-caption">Your work, in concert.</span></header>
+  <div class="login-layout">
+    <section class="login-story" aria-labelledby="login-story-title">
+      <p class="eyebrow">The developer's workstation</p>
+      <h1 id="login-story-title">Less tending.<br>More <span>shipping.</span></h1>
+      <p>A home for your projects, worker engines, and the work moving between them.</p>
+      <div class="terminal-illustration" aria-hidden="true">
+        <div class="terminal-title"><span>dirigent / workflow</span><span>─ □</span></div>
+        <div class="terminal-content"><p><span class="terminal-prompt">›</span> Take an issue. Keep it moving.</p><div class="workflow-track"><span>[ issue ]</span><span>──→</span><span>[ worker ]</span><span>──→</span><span>[ pull request ]</span></div><p class="terminal-muted">Observe. Reconcile. Hand off.</p><p><span class="terminal-prompt">›</span> Human judgment stays in the loop.<span class="cursor"></span></p></div>
+      </div>
+      <span class="login-edition">NIGHT SHIFT EDITION <span aria-hidden="true">//</span> BUILT FOR THE LONG RUN</span>
+    </section>
+    <section class="login-window" aria-labelledby="sign-in-title">
+      <div class="window-bar"><span>session / sign_in</span><span aria-hidden="true">↵</span></div>
+      <div class="login-form-body">
+        <span class="login-symbol" aria-hidden="true">[↳]</span>
+        <h2 id="sign-in-title">Welcome back.</h2>
+        <p>Sign in to your workspace.</p>
+        <%= render "layouts/flash" %>
+        <%= form_with url: session_path, class: "stack" do |form| %>
+          <div class="field"><%= form.label :email_address, "Email" %><%= form.email_field :email_address, value: params[:email_address], required: true, autocomplete: "username", placeholder: "you@example.com", autofocus: true %></div>
+          <div class="field"><%= form.label :password, "Password" %><%= form.password_field :password, required: true, autocomplete: "current-password" %></div>
+          <%= form.submit "Sign in →", data: { turbo_submits_with: "Signing in…" } %>
+        <% end %>
+        <p class="login-help">Your workspace is selected automatically.<br>You can switch organizations after signing in.</p>
+      </div>
+    </section>
+  </div>
+  <footer class="login-footer"><span>DIRIGENT / NIGHT SHIFT</span><span><%= preview_data? ? "DESIGN PREVIEW · MOCK DATA" : "Issues → pull requests → human review" %></span></footer>
+</main>

@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ "${1:-}" == "--help" ]]; then
+  echo "Usage: BACKUP_DIRECTORY=... BACKUP_ENCRYPTION_PASSPHRASE=... DATABASE_URL=... QUEUE_DATABASE_URL=... bin/backup"
+  exit 0
+fi
+
+: "${BACKUP_DIRECTORY:?BACKUP_DIRECTORY is required}"
+: "${BACKUP_ENCRYPTION_PASSPHRASE:?BACKUP_ENCRYPTION_PASSPHRASE is required}"
+: "${DATABASE_URL:?DATABASE_URL is required}"
+: "${QUEUE_DATABASE_URL:?QUEUE_DATABASE_URL is required}"
+
+umask 077
+mkdir -p "$BACKUP_DIRECTORY"
+backup_directory="$(cd "$BACKUP_DIRECTORY" && pwd)"
+captured_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+application_plain="$(mktemp "$backup_directory/.application-${stamp}.XXXXXX.dump")"
+queue_plain="$(mktemp "$backup_directory/.queue-${stamp}.XXXXXX.dump")"
+application_archive="$backup_directory/application-${stamp}.dump.enc"
+queue_archive="$backup_directory/queue-${stamp}.dump.enc"
+manifest="$backup_directory/manifest-${stamp}.json"
+
+cleanup() {
+  rm -f "$application_plain" "$queue_plain"
+}
+trap cleanup EXIT
+
+pg_dump --format=custom --compress=9 --no-owner --no-acl --file="$application_plain" --dbname="$DATABASE_URL"
+pg_dump --format=custom --compress=9 --no-owner --no-acl --file="$queue_plain" --dbname="$QUEUE_DATABASE_URL"
+
+openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 \
+  -pass env:BACKUP_ENCRYPTION_PASSPHRASE -in "$application_plain" -out "$application_archive"
+openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 \
+  -pass env:BACKUP_ENCRYPTION_PASSPHRASE -in "$queue_plain" -out "$queue_archive"
+
+application_sha256="$(sha256sum "$application_archive" | cut -d' ' -f1)"
+queue_sha256="$(sha256sum "$queue_archive" | cut -d' ' -f1)"
+export captured_at application_archive queue_archive application_sha256 queue_sha256 manifest
+ruby -rjson -e '
+  payload = {
+    schema_version: 1,
+    captured_at: ENV.fetch("captured_at"),
+    checksum_verified: true,
+    encryption: "aes-256-cbc-pbkdf2-200000",
+    archives: {
+      application: { path: File.basename(ENV.fetch("application_archive")), sha256: ENV.fetch("application_sha256") },
+      queue: { path: File.basename(ENV.fetch("queue_archive")), sha256: ENV.fetch("queue_sha256") }
+    }
+  }
+  File.write(ENV.fetch("manifest"), JSON.pretty_generate(payload) << "\n", mode: "w", perm: 0o600)
+'
+chmod 600 "$application_archive" "$queue_archive" "$manifest"
+cp "$manifest" "$backup_directory/latest.json"
+chmod 600 "$backup_directory/latest.json"
+
+echo "$manifest"

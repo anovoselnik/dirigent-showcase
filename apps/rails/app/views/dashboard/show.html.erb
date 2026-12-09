@@ -1,0 +1,38 @@
+<% content_for :title, "Overview — Dirigent" %>
+<% if @organization_status %>
+  <%= turbo_stream_from current_organization, :status, channel: OrganizationStatusChannel, data: { organization_status_id: @organization_status.id } %>
+<% end %>
+<main class="shell">
+  <header class="masthead">
+    <div><p class="eyebrow">Your work, in concert.</p><h1>Workspace overview<span class="text-green" aria-hidden="true">_</span></h1><p>A clear view of what's moving and what needs you.</p></div>
+    <% if current_membership&.admin? %><%= link_to "+ Add project", github_repositories_path, class: "button" %><% end %>
+  </header>
+  <div class="metric-strip" aria-label="Workspace activity summary">
+    <%= link_to activity_path(state: "active"), class: "metric" do %><span class="metric-label">Active work</span><strong class="text-cyan"><%= @counts.fetch(:active) %></strong><span class="metric-note">In worker engines</span><% end %>
+    <%= link_to activity_path(state: "waiting"), class: "metric" do %><span class="metric-label">Waiting</span><strong class="text-amber"><%= @counts.fetch(:waiting) %></strong><span class="metric-note">Checks, review or retry</span><% end %>
+    <%= link_to "#needs-attention", class: "metric" do %><span class="metric-label">Needs attention</span><strong class="text-red"><%= @attention_count %></strong><span class="metric-note">Your next decisions</span><% end %>
+    <%= link_to activity_path(state: "ready"), class: "metric", data: { testid: "ready-for-merge" } do %><span class="metric-label">Ready for merge</span><strong class="text-green"><%= @counts.fetch(:ready) %></strong><span class="metric-note">Human merge decision</span><% end %>
+  </div>
+  <div class="dashboard-grid">
+    <div>
+      <section class="panel panel--flush" id="needs-attention">
+        <div class="panel-heading"><h2>Needs your attention <span class="count">[<%= @attention_count %>]</span></h2><span class="text-amber">Human judgment, here.</span></div>
+        <% @attention.each do |task| %>
+          <% monitor, status = task.resource_monitor, Tasks::Status.call(task) %>
+          <article class="attention-row" data-testid="attention-<%= task.public_id %>"><span class="attention-marker" aria-hidden="true">!</span><div class="attention-copy"><h3><%= resource_title(monitor) %></h3><p><span class="text-cyan"><%= task.project.name %> / <%= resource_reference(monitor) %></span> · <%= status.label %></p><p><%= status.action || status.last_error || task.summary.presence || "Review the latest outcome to continue." %></p></div><%= link_to "Review →", project_path(task.project, anchor: "task-#{task.public_id}") %></article>
+        <% end %>
+        <% if @attention.empty? %><div class="empty-state"><span class="empty-mark" aria-hidden="true">[✓]</span><h3>Nothing needs your attention.</h3><p>Current failures and requests for human input will appear here.</p></div><% end %>
+        <% if @attention_count > 4 %><div class="panel-body"><%= link_to "Review all affected projects →", projects_path %></div><% end %>
+      </section>
+      <section class="panel panel--flush"><div class="panel-heading"><h2>Recent activity</h2><%= link_to "All activity →", activity_path %></div><%= render "shared/activity_table", activity: @activity %></section>
+    </div>
+    <aside class="dashboard-aside" aria-label="Workspace health">
+      <section class="panel panel--flush"><div class="panel-heading"><h2>Worker engines</h2><span class="text-green"><%= @connected_workers %> online</span></div><%= render "shared/worker_rows", workers: @workers %><div class="panel-body"><%= link_to "Manage engines →", workers_path %></div></section>
+      <section class="panel panel--flush"><div class="panel-heading"><h2>Projects <span class="count">[<%= @projects.size %>]</span></h2><%= link_to "View all →", projects_path %></div>
+        <% @projects.first(4).each do |project| %><div class="compact-row"><div class="compact-row-header"><%= link_to project.name, project_path(project) %><%= status_badge project.repository_binding ? RepositoryMonitoring::Status.health(project.repository_binding)[:state] : "pending" %></div><p><%= project.repository_binding&.full_name || "No repository connected" %></p></div><% end %>
+        <% if @projects.empty? %><div class="empty-state"><p>Add a GitHub repository to get started.</p></div><% end %>
+      </section>
+      <% if @organization_status %><section class="panel panel--flush"><div class="panel-heading"><h2>Coordinator status</h2></div><div class="panel-body"><%= render @organization_status %></div></section><% end %>
+    </aside>
+  </div>
+</main>

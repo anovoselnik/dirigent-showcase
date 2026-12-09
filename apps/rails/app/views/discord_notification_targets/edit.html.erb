@@ -1,0 +1,42 @@
+<main class="shell shell--narrow">
+  <header class="masthead">
+    <div>
+      <p class="eyebrow">Project notification target</p>
+      <h1><%= @project.name %></h1>
+    </div>
+    <%= link_to "Back to project", project_path(@project), class: "button button--quiet" %>
+  </header>
+
+  <section class="panel stack">
+    <% if @directory_error.present? %>
+      <p class="alert" role="alert"><%= @directory_error %></p>
+      <% if @bot_invite_url.present? %>
+        <%= link_to "Install Dirigent bot", @bot_invite_url,
+          rel: "noopener noreferrer", target: "_blank" %>
+      <% end %>
+      <%= link_to "Discord connection settings", discord_connection_path %>
+    <% end %>
+
+    <%= form_with url: edit_project_discord_notification_target_path(@project),
+      method: :get, class: "stack" do %>
+      <%= label_tag :discord_notification_target_guild_id, "Discord server" %>
+      <%= select_tag :guild_id,
+        options_for_select(@guilds.map { |guild| [ guild.name, guild.id ] }, @selected_guild_id),
+        include_blank: "Choose a server",
+        id: :discord_notification_target_guild_id %>
+      <%= button_tag "Load channels", type: :submit %>
+    <% end %>
+
+    <% if @selected_guild_id.present? %>
+      <%= form_with url: project_discord_notification_target_path(@project),
+        method: :put, scope: :discord_notification_target, class: "stack" do |form| %>
+        <%= form.hidden_field :guild_id, value: @selected_guild_id %>
+        <%= form.label :channel_id, "Channel" %>
+        <%= form.select :channel_id,
+          options_for_select(@channels.map { |channel| [ channel.name, channel.id ] }, @selected_channel_id),
+          { include_blank: "Choose a channel" }, disabled: @channels.empty? %>
+        <%= form.submit "Save Discord target" %>
+      <% end %>
+    <% end %>
+  </section>
+</main>

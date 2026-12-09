@@ -1,0 +1,14 @@
+<% sections = [["Overview", project_path(@project), controller_name == "projects" && action_name == "show" && project_tab?("overview")],
+        ["Workers", project_workers_path(@project), controller_name == "worker_sessions"],
+        ["Monitoring", project_path(@project, tab: "monitoring"), controller_name == "projects" && action_name == "show" && project_tab?("monitoring")],
+        ["Notifications", project_path(@project, tab: "notifications"), controller_name == "projects" && action_name == "show" && project_tab?("notifications")],
+        ["PR authority", project_path(@project, tab: "authority"), controller_name == "projects" && action_name == "show" && project_tab?("authority")],
+        ["Dependencies", project_path(@project, tab: "dependencies"), controller_name == "projects" && action_name == "show" && project_tab?("dependencies")]] %>
+<% if current_membership&.admin? %><% sections << ["Settings", edit_project_path(@project), controller_name == "projects" && action_name.in?(%w[edit update])] %><% end %>
+<nav class="tabs" aria-label="Project sections">
+  <% sections.each do |label, path, active| %><%= link_to label, path, aria: { current: ("page" if active) } %><% end %>
+</nav>
+<details class="mobile-project-nav">
+  <summary>Project section: <strong><%= sections.find { |_, _, active| active }&.first || "Overview" %></strong></summary>
+  <nav aria-label="Project sections"><% sections.each do |label, path, active| %><%= link_to label, path, aria: { current: ("page" if active) } %><% end %></nav>
+</details>

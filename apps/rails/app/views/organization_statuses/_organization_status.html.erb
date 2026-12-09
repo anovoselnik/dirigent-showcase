@@ -1,0 +1,7 @@
+<article id="<%= dom_id(organization_status) %>" class="status-card" aria-live="polite">
+  <strong class="status-card__state"><%= organization_status.state %></strong>
+  <p><%= organization_status.detail %></p>
+  <time datetime="<%= organization_status.updated_at.iso8601 %>">
+    Updated <%= time_ago_in_words(organization_status.updated_at) %> ago
+  </time>
+</article>

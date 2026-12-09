@@ -1,0 +1,13 @@
+{"cursor":1,"time":"2026-09-07T09:00:00Z","kind":"worker","state":"idle","health":{"coordinator":"connected","webhook":"unknown","version":"development","update":"unknown"}}
+{"cursor":2,"time":"2026-09-07T09:00:01Z","kind":"task","task_id":"pr-39","state":"running","details":{"resource":"PR #39","trigger":"webhook","head":"abc123","provider":"codex","skill":"repo:review"},"workspace":"workspaces/pr-39"}
+{"cursor":3,"time":"2026-09-07T09:00:02Z","kind":"task","task_id":"pr-40","state":"running","details":{"resource":"PR #40","trigger":"manual"}}
+{"cursor":4,"time":"2026-09-07T09:00:03Z","kind":"agent","task_id":"pr-39","state":"running","source":"agent_stdout","message":"Reviewing current head"}
+{"cursor":5,"time":"2026-09-07T09:00:04Z","kind":"agent","task_id":"pr-40","state":"running","source":"agent_stderr","message":"Provider retry"}
+{"cursor":6,"time":"2026-09-07T09:00:05Z","kind":"worker","state":"degraded","message":"Rails unavailable","health":{"coordinator":"disconnected","webhook":"unknown","version":"development","update":"unknown"}}
+{"cursor":7,"time":"2026-09-07T09:00:06Z","kind":"worker","state":"update_required","health":{"coordinator":"incompatible","webhook":"unknown","version":"development","update":"required"}}
+{"cursor":8,"time":"2026-09-07T09:00:07Z","kind":"worker","state":"paused"}
+{"cursor":9,"time":"2026-09-07T09:00:08Z","kind":"task","task_id":"pr-39","state":"waiting","details":{"outcome":"waiting_for_checks","handoff":"Reconcile after CI completes"}}
+{"cursor":10,"time":"2026-09-07T09:00:09Z","kind":"queue","task_id":"issue-41","state":"queued","queued":1}
+{"cursor":11,"time":"2026-09-07T09:00:10Z","kind":"task","task_id":"pr-42","state":"blocked"}
+{"cursor":12,"time":"2026-09-07T09:00:11Z","kind":"task","task_id":"pr-43","state":"failed"}
+{"cursor":13,"time":"2026-09-07T09:00:12Z","kind":"task","task_id":"pr-44","state":"completed"}

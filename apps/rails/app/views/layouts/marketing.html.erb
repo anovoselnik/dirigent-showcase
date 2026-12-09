@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <%# Shared and canonical URLs always use the canonical marketing origin; other hosts are never indexed. %>
+    <% title = content_for?(:title) ? "#{yield(:title)} — Dirigent" : "Dirigent — From GitHub issue to a PR ready for your review" %>
+    <% description = content_for?(:description) ? yield(:description) : "Dirigent turns prioritized GitHub issues into pull requests and keeps them moving toward human review. Join the waitlist for access updates." %>
+    <% canonical_url = marketing_canonical_url %>
+    <% image_url = "#{marketing_origin}#{image_path("social-preview.png")}" %>
+    <title><%= title %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="description" content="<%= description %>">
+    <% unless canonical_marketing_host? %><meta name="robots" content="noindex, nofollow"><% end %>
+    <link rel="canonical" href="<%= canonical_url %>">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Dirigent">
+    <meta property="og:title" content="<%= title %>">
+    <meta property="og:description" content="<%= description %>">
+    <meta property="og:url" content="<%= canonical_url %>">
+    <meta property="og:image" content="<%= image_url %>">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Dirigent: From GitHub issue to a PR ready for your review.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="<%= title %>">
+    <meta name="twitter:description" content="<%= description %>">
+    <meta name="twitter:image" content="<%= image_url %>">
+    <meta name="theme-color" content="#0c1019">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= stylesheet_link_tag "marketing", "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags "marketing" %>
+  </head>
+  <body class="marketing">
+    <a class="marketing-skip" href="#main-content">Skip to content</a>
+    <header class="marketing-header">
+      <%= link_to root_path, class: "marketing-brand", aria: { label: "Dirigent home" } do %>
+        <span aria-hidden="true">[d]</span> Dirigent<span class="marketing-cursor" aria-hidden="true"></span>
+      <% end %>
+      <%# Section links point back to the landing page from other pages, such as privacy. %>
+      <% section = ->(anchor) { action_name == "privacy" ? root_path(anchor: anchor) : "##{anchor}" } %>
+      <%# Sign-in uses the application layout, whose tracked assets differ, so a
+          Turbo visit would render nothing and then reload the page, discarding
+          anything typed in between. A plain navigation loads it once. %>
+      <nav aria-label="Main navigation"><%= link_to "How it works", section.("how-it-works") %><%= link_to "FAQ", section.("faq") %><%= link_to "Sign in", sign_in_path, data: { turbo: false } %></nav>
+    </header>
+    <main id="main-content" tabindex="-1"><%= yield %></main>
+    <footer class="marketing-footer">
+      <span>Dirigent · Built for work that needs your judgment.</span>
+      <nav aria-label="Footer"><%= link_to "Privacy", privacy_path %> <%= link_to "Sign in", sign_in_path, data: { turbo: false } %></nav>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,38 @@
+<% content_for :title, "Privacy" %>
+<% content_for :description, "What Dirigent stores when you join the waitlist, where it is kept, and how to have your signup deleted." %>
+<article class="marketing-privacy" aria-labelledby="privacy-title">
+  <p class="marketing-eyebrow">Waitlist privacy</p>
+  <h1 id="privacy-title">What happens when you join the waitlist</h1>
+
+  <section aria-labelledby="privacy-purpose">
+    <h2 id="privacy-purpose">Purpose</h2>
+    <p>We use your email address only to send you Dirigent access updates. Joining does not create an account, and no confirmation email is sent automatically. We don’t sell or share the list.</p>
+  </section>
+
+  <section aria-labelledby="privacy-collected">
+    <h2 id="privacy-collected">What we store</h2>
+    <ul>
+      <li>Your email address, with surrounding spaces removed and letters lowercased.</li>
+      <li>The time you signed up.</li>
+      <li>If you arrived from a Dirigent campaign link, up to three short campaign labels: <code>utm_source</code>, <code>utm_medium</code> and <code>utm_campaign</code> (for example, “newsletter”). A label is kept only if it uses lowercase letters, digits, dots, dashes or underscores, so it can’t hold an email address.</li>
+    </ul>
+    <p>We don’t store your name, IP address, the page that referred you, other parts of the link you followed, or analytics and advertising identifiers. To limit abuse, the site keeps a short-lived counter keyed by your network address for about a minute; it isn’t saved with your signup. The site sets a session cookie that protects the form from forged submissions.</p>
+  </section>
+
+  <section aria-labelledby="privacy-storage">
+    <h2 id="privacy-storage">Where it’s kept</h2>
+    <p>Signups are stored in Dirigent’s PostgreSQL database, alongside the rest of the application’s data, and are included in its encrypted backups. Only the operator can read or export the list; there is no public page or API for it. We keep your signup until you ask us to remove it or the waitlist is no longer needed.</p>
+  </section>
+
+  <section id="privacy-deletion" aria-labelledby="privacy-deletion-title">
+    <h2 id="privacy-deletion-title">Removing your email</h2>
+    <% if @privacy_contact %>
+      <p>Email <%= mail_to @privacy_contact %> from the address you signed up with, and we’ll delete it from the waitlist. We’ll tell you once it’s removed, or if we couldn’t find it.</p>
+    <% else %>
+      <p role="alert">No privacy contact has been configured for this site yet, so removal requests can’t be received here.</p>
+    <% end %>
+    <p>Deletion removes your signup from the live database. Encrypted backups made before then still contain it until they are replaced or removed.</p>
+  </section>
+
+  <p><%= link_to "Back to the waitlist", root_path(anchor: "waitlist") %></p>
+</article>

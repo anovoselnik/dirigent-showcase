@@ -1,0 +1,6 @@
+# Tests set BUNDLE_GEMFILE to Dirigent's locked Rails bundle. This file makes
+# the fixture recognizable as a standalone Rails workspace to the CLI.
+source "https://rubygems.org"
+
+gem "rails"
+gem "pg"

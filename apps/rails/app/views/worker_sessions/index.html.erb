@@ -1,0 +1,50 @@
+<% content_for :title, "Worker engines — #{@project.name}" %>
+
+<%= turbo_stream_from @project, :operations,
+  channel: ProjectStatusChannel,
+  data: { project_id: @project.id } %>
+
+<main class="shell">
+  <header class="masthead">
+    <div>
+      <p class="eyebrow"><%= @project.name %></p>
+      <h1>Worker engines</h1>
+    </div>
+    <%= link_to "Project overview", project_path(@project), class: "button button--quiet" %>
+  </header>
+
+  <%= render "projects/tabs" %>
+
+  <%= turbo_frame_tag "workers" do %>
+    <section class="panel stack">
+      <%= form_with url: project_workers_path(@project), method: :get,
+        class: "filters", html: { aria: { label: "Filter worker engines" } }, data: { turbo_frame: "workers" } do |form| %>
+        <%= form.label :connectivity, "Connectivity" %>
+        <%= form.select :connectivity,
+          options_for_select([["All worker engines", ""], ["Connected", "connected"], ["Disconnected", "disconnected"]], @connectivity) %>
+        <%= form.submit "Apply filter", data: { turbo_submits_with: "Filtering…" } %>
+      <% end %>
+
+      <% if @workers.empty? %>
+        <p>No worker engines match this filter.</p>
+      <% else %>
+        <%= render partial: "worker", collection: @workers %>
+      <% end %>
+
+      <nav class="pagination" aria-label="Worker engine pages">
+        <% if @page > 1 %>
+          <%= link_to "Previous", project_workers_path(@project, connectivity: @connectivity, page: @page - 1) %>
+        <% end %>
+        <span>Page <%= @page %></span>
+        <% if @has_next_page %>
+          <%= link_to "Next", project_workers_path(@project, connectivity: @connectivity, page: @page + 1) %>
+        <% end %>
+      </nav>
+    </section>
+  <% end %>
+
+  <aside class="panel stack" data-testid="local-diagnostics">
+    <h2>Need raw diagnostics?</h2>
+    <p>Use the local command center or activity journal in the worker engine's control root.</p>
+  </aside>
+</main>

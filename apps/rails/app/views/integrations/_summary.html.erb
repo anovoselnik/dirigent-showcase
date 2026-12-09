@@ -1,0 +1,10 @@
+<section class="panel">
+  <div class="integration-logo" aria-hidden="true"><%= provider_name == "GitHub" ? "[git]" : "[#]" %></div>
+  <div class="integration-heading"><h2><%= provider_name %></h2><%= status_badge connection&.integration_health_state || "not_connected", label: integration_connection_health(connection) %></div>
+  <p class="integration-copy"><%= provider_name == "GitHub" ? "Connect repositories. Observe issues and pull requests. Keep work moving through review." : "Bring handoffs and delivery updates to the channels where your team works." %></p>
+  <% if connection %>
+    <dl class="data-pairs"><div><dt>Account</dt><dd><%= account_name %></dd></div><div><dt>Scopes</dt><dd><%= connection.scopes.join(", ") %></dd></div><% if connection.access_token_expires_at %><div><dt>Access expires</dt><dd><%= time_tag connection.access_token_expires_at %></dd></div><% end %><% if connection.refresh_token_expires_at %><div><dt>Refresh expires</dt><dd><%= time_tag connection.refresh_token_expires_at %></dd></div><% end %></dl>
+    <% if connection.last_error_code.present? %><p class="integration-copy text-red"><%= safe_integration_failure(connection.last_error_code) %></p><% end %>
+  <% else %><p class="integration-copy">No <%= provider_name %> account has been connected.</p><% end %>
+  <%= link_to "View #{provider_name}", provider_path, class: "button button--quiet" %>
+</section>

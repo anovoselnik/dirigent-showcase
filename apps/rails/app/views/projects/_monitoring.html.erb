@@ -1,0 +1,16 @@
+<section class="panel stack" data-testid="repository-monitoring">
+  <h2>Repository monitoring</h2>
+  <% if (binding = @project.repository_binding) %>
+    <% health = RepositoryMonitoring::Status.health(binding) %>
+    <p><%= health.fetch(:state).humanize %> · <%= health.fetch(:detail) %></p>
+    <p>Webhook delivery: <%= binding.webhook_health.humanize %></p>
+    <% if binding.last_webhook_at.present? %>
+      <p>Last webhook <%= time_tag binding.last_webhook_at %></p>
+    <% else %>
+      <p>No webhook has been received.</p>
+    <% end %>
+    <p>Current observation errors and retry times are reported by the worker.</p>
+  <% else %>
+    <p>No repository connected. Monitoring will appear here once a repository is available.</p>
+  <% end %>
+</section>
